@@ -4,13 +4,14 @@
   python3 tools/build_docx.py <profile> <output.docx> [--db folder]
   e.g. python3 tools/build_docx.py master ../Master_Resume.docx
 
-Fonts, sizes, margins and the contact line come from style.yaml; the content comes from the database.
+The content comes from the database. The look comes from style.yaml: the owner's own Word resume if template.file is set
+(see word_template.py), otherwise a plain built-in layout.
 """
 import pathlib, sys, zipfile
 from xml.sax.saxutils import escape, quoteattr
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import sot  # noqa: E402
+import sot, word_template  # noqa: E402
 
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
@@ -30,6 +31,15 @@ def para(content='', ppr=''):
 
 def build(db, pid, dest):
     blocks, st = sot.layout(db, pid), db['style']  # layout first: it stops with a clear message if something is missing
+    dest = pathlib.Path(dest).expanduser().resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tpl = st.get('template') or {}
+    if tpl.get('file'):
+        file = sot.expand(tpl['file'])
+        if file.resolve() == dest:
+            sys.exit('the output would overwrite the template; choose another name')
+        word_template.build(file, tpl, blocks, db['profile']['name'], dest)
+        return report(db, pid, dest)
     if st['page'] not in PAGES:
         sys.exit(f'style.yaml: page must be one of {", ".join(PAGES)}')
     width, height = PAGES[st['page']]
@@ -52,13 +62,13 @@ def build(db, pid, dest):
         kind = b[0]
         if kind == 'header':
             body.append(para(run(b[1], True), '<w:keepNext/>' + rule))
-        elif kind == 'title':
-            body.append(para(run(b[1], True) + '<w:r><w:tab/></w:r>' + run(b[2], True), f'<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{right}"/></w:tabs>'))
-        elif kind == 'role':
-            body.append(para(run(b[1], True), '<w:keepNext/>'))
+        elif kind == 'entry':
+            body.append(para(run(b[1]['heading'], True) + '<w:r><w:tab/></w:r>' + run(b[1]['dates'], True), f'<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{right}"/></w:tabs>'))
+            if b[1]['role']:
+                body.append(para(run(b[1]['role'], True), '<w:keepNext/>'))
         elif kind == 'para':
             body.append(para(runs(b[1])))
-        elif kind == 'bullet':
+        elif kind in ('bullet', 'label'):
             body.append(para(runs(b[1]), bullet))
         else:
             body.append(para())
@@ -88,11 +98,13 @@ def build(db, pid, dest):
             '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>',
         'word/document.xml': XML + f'<w:document {W} {R}><w:body>{"".join(body)}{sect}</w:body></w:document>',
     }
-    dest = pathlib.Path(dest).expanduser().resolve()
-    dest.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
             z.writestr(name, data)
+    report(db, pid, dest)
+
+
+def report(db, pid, dest):
     print(f'wrote {dest}')
     if sot.unapproved(db, pid):
         print('no approved bullet yet for: ' + ', '.join(sot.unapproved(db, pid)))

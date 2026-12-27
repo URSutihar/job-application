@@ -1,0 +1,11 @@
+# The demo uses the built-in layout.
+
+date_format: MM/YYYY    # MM/YYYY | Mon YYYY | Month YYYY | YYYY
+date_join: ' to '       # e.g. ' – '
+
+page: letter            # letter | a4
+margins_in: {top: 0.5, right: 0.5, bottom: 0.5, left: 0.6}
+font: Calibri
+body_pt: 10
+name_pt: 16
+contact_fields: [phone, email, linkedin, github, website]   # order on the contact line; empty ones are skipped

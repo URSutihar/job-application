@@ -241,13 +241,22 @@ def check(db, verbose=True):
 
 # ---------------------------------------------------------------- resume layout (shared by the preview and the docx)
 
-def fmt_date(s):
-    return 'Present' if s == 'present' else f'{s[5:7]}/{s[:4]}'
+MONTHS = 'January February March April May June July August September October November December'.split()
 
 
-def date_range(e):
-    a, b = e['start'], e.get('end')
-    return fmt_date(a) if not b or b == a else f'{fmt_date(a)} to {fmt_date(b)}'
+def fmt_date(s, style):
+    if s == 'present':
+        return 'Present'
+    y, month = s[:4], MONTHS[int(s[5:7]) - 1]
+    forms = {'MM/YYYY': f'{s[5:7]}/{y}', 'Mon YYYY': f'{month[:3]} {y}', 'Month YYYY': f'{month} {y}', 'YYYY': y}
+    f = style.get('date_format', 'MM/YYYY')
+    return forms[f] if f in forms else sys.exit(f'style.yaml: date_format must be one of {", ".join(forms)}')
+
+
+def entry_block(heading, role, e, style):
+    a, b = (fmt_date(d, style) if d else '' for d in (e['start'], e.get('end')))
+    return ('entry', dict(heading=heading, role=role or '', location=e.get('location') or '', start=a, end=b or a,
+                          dates=a if b in ('', a) else a + style.get('date_join', ' to ') + b))
 
 
 def label_runs(label, text, sep=': '):
@@ -283,8 +292,8 @@ def contact_items(db):
 
 
 def layout(db, pid):
-    """Turn a profile into blocks: ('header', text) ('title', left, right) ('role', text) ('para', runs) ('bullet', runs) ('blank',).
-    runs = [(text, bold)]. Sections with nothing in them are left out."""
+    """Turn a profile into blocks: ('header', text) ('entry', fields) ('para', runs) ('bullet', runs) ('label', runs) ('blank',).
+    fields = heading, role, location, start, end, dates. runs = [(text, bold)]. Sections with nothing in them are left out."""
     pf = get_profile(db, pid)
     if not db['profile'].get('name'):
         sys.exit('fill in profile.yaml first (name is empty)')
@@ -305,13 +314,13 @@ def layout(db, pid):
                 line = ed['degree'] + (f' in {ed["major"]}' if ed.get('major') else '')
                 if g.get('value') and g.get('show', True):
                     line += f' ({g["value"]:.2f}/{g["scale"]:.2f})'
-                body += [('title', orgs[ed['institution']], date_range(ed)), ('role', line)]
+                body.append(entry_block(orgs[ed['institution']], line, ed, db['style']))
                 body += [('para', label_runs(x['label'], ' | '.join(x['items']), ' – ')) for x in ed.get('details') or []]
                 body.append(('blank',))
         elif sid == 'skills':
-            body = [('bullet', label_runs(g['label'], g['items'])) for g in sec.get('groups') or []]
+            body = [('label', label_runs(g['label'], g['items'])) for g in sec.get('groups') or []]
         elif sid == 'coursework':
-            body = [('bullet', label_runs(g['label'], ', '.join(courses[c]['name'] for c in g['modules']))) for g in sec.get('groups') or []]
+            body = [('label', label_runs(g['label'], ', '.join(courses[c]['name'] for c in g['modules']))) for g in sec.get('groups') or []]
         elif sid == 'awards':
             body = [('bullet', award_runs(E[item_id(i)]['resume'].get('award_line') or E[item_id(i)]['title'])) for i in items]
         elif sid == 'additional':
@@ -333,10 +342,8 @@ def layout(db, pid):
                 bl = [b for b in e.get('bullets') or [] if drafts or b['status'] != 'draft']
                 bl.sort(key=lambda b: not lens & set(b.get('lens') or []))  # bullets matching the lens first
                 n = 1 if st == 'compact' else opt.get('max_bullets', maxb)
-                body.append(('title', r.get('heading') or e['title'], date_range(e)))
                 role = r.get('subheading') or (e.get('role') if e['type'] != 'project' else None)
-                if role:
-                    body.append(('role', role))
+                body.append(entry_block(r.get('heading') or e['title'], role, e, db['style']))
                 body += [('bullet', [(b['text'], False)]) for b in bl[:n]] or [('bullet', [(e['summary'], False)])]
                 body.append(('blank',))
         if body:
@@ -367,8 +374,9 @@ def render(db, pid):
     md = lambda runs: ''.join(f'**{t.strip()}**{" " if t.endswith(" ") else ""}' if b else t for t, b in runs)
     out = [f'# {db["profile"]["name"]}', '', ' | '.join(t for t, _ in contact_items(db)), '']
     for b in blocks:
-        out += {'header': lambda: [f'## {b[1]}', ''], 'title': lambda: [f'**{b[1]}** ({b[2]})  '], 'role': lambda: [f'*{b[1]}*', ''],
-                'para': lambda: [md(b[1]) + '  '], 'bullet': lambda: ['- ' + md(b[1])], 'blank': lambda: ['']}[b[0]]()
+        out += {'header': lambda: [f'## {b[1]}', ''], 'para': lambda: [md(b[1]) + '  '], 'blank': lambda: [''],
+                'entry': lambda: [f'**{b[1]["heading"]}** ({b[1]["dates"]})  '] + ([f'*{b[1]["role"]}*', ''] if b[1]['role'] else [])}.get(
+                    b[0], lambda: ['- ' + md(b[1])])()
     build = ROOT / 'build'
     build.mkdir(exist_ok=True)
     (build / f'{pid}.md').write_text('\n'.join(out), encoding='utf-8')

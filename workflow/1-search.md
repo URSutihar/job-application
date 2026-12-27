@@ -9,6 +9,7 @@ Ask the owner:
 1. Which folders and accounts to search, and which to stay out of.
 2. When the main timeline starts (e.g. starting university). Older items get approved one by one.
 3. Whether any work is confidential.
+4. Which resume has the format they want to keep.
 
 Write the answers in `OWNER.md`.
 

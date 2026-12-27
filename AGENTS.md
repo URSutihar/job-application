@@ -25,10 +25,11 @@ Fields and file formats are described in [resume-db/README.md](resume-db/README.
 2. **Never invent or inflate.** Every entry needs evidence: a source, plus the exact path or URL and what it proves. If something can't be backed up, ask the owner. Their answer counts as evidence (source kind `owner`, with the date).
 3. **The owner's decisions are final.** Record them with the date and don't reopen them. If the evidence disagrees with a decision, say so once, then follow the decision.
 4. **Drafted wording needs approval.** A bullet you write is `status: draft`. Only the owner can make it `approved`. Tailored resumes use approved bullets only.
-5. **Don't edit generated files.** That means everything in `build/` and every generated `.docx`. Change the YAML and regenerate.
-6. **Check after every change.** `sot.py check` and `track.py check` must show 0 errors before you finish. Tell the owner about warnings.
-7. **Ask before anything outward-facing or destructive:** sending messages, applying, requesting access, publishing, pushing, deleting. Move files to the Trash instead of deleting them.
-8. **Do only what was asked.** Sharing a job link or asking if it fits isn't a request to log it or make a resume. If the owner says "one-off" or "don't record this", leave this repo unchanged and write only the file they asked for.
+5. **Resumes use the owner's own format.** Their Word resume is the template (`resume-db/template/`, set up in [step 4](workflow/4-master-resume.md)). Don't restyle it unless they ask.
+6. **Don't edit generated files.** That means everything in `build/` and every generated `.docx`. Change the YAML and regenerate.
+7. **Check after every change.** `sot.py check` and `track.py check` must show 0 errors before you finish. Tell the owner about warnings.
+8. **Ask before anything outward-facing or destructive:** sending messages, applying, requesting access, publishing, pushing, deleting. Move files to the Trash instead of deleting them.
+9. **Do only what was asked.** Sharing a job link or asking if it fits isn't a request to log it or make a resume. If the owner says "one-off" or "don't record this", leave this repo unchanged and write only the file they asked for.
 
 ## Privacy
 
@@ -57,6 +58,7 @@ python3 tools/sot.py list tier=core section=experience     # also: type, period,
 python3 tools/sot.py show <entry-id>
 python3 tools/sot.py render <profile>                      # preview in build/<profile>.md
 python3 tools/build_docx.py <profile> <output.docx>
+python3 tools/word_template.py inspect template/resume.docx   # how the owner's Word resume is built
 python3 tools/sot.py export                                # SQLite and JSON in build/
 ```
 

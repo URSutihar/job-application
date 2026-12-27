@@ -1,5 +1,27 @@
-# How the Word resume looks. Change values here, not in the .docx.
+# How resumes look. Change values here, never in a generated .docx.
 
+date_format: MM/YYYY    # MM/YYYY | Mon YYYY | Month YYYY | YYYY
+date_join: ' to '       # e.g. ' – '
+
+# The owner's own Word resume as the template. Copy it to template/resume.docx, then run
+#   python3 tools/word_template.py inspect template/resume.docx
+# and point each kind of line at a block that shows it. Every generated resume then copies those blocks exactly.
+template:
+  file: null                    # template/resume.docx
+  head: null                    # [first, last] blocks of the name and contact lines; kept word for word
+  header: null                  # a section heading
+  header_case: null             # upper | title | null = as written in the profile
+  entry_lines: []               # the line(s) above the bullets. Fields: heading, role, location, dates, start, end
+  #  - {block: 5, pieces: {0: '{heading}', 1: '{dates}'}}
+  #  - {block: 6, pieces: {0: '{role}', 1: '{location}'}}
+  bullet: null                  # a normal bullet
+  label_line: null              # a skills/coursework line, "Label: items"  (null = same as bullet)
+  detail_line: null             # an extra line under a degree              (null = same as bullet)
+  gap_after_entry: null         # an empty block to copy between entries    (null = no empty line)
+  gap_after_section: null       # the same, before the next heading
+# header, bullet, label_line and detail_line can also be {block: 7, piece: 1} if the text isn't in piece 0.
+
+# Built-in layout, used only while template.file is null.
 page: letter            # letter | a4
 margins_in: {top: 0.5, right: 0.5, bottom: 0.5, left: 0.6}
 font: Calibri

@@ -14,9 +14,10 @@ The record of everything the owner has done. Plain YAML, one file per item. Resu
 | `taxonomy.yaml` | Allowed values for categories |
 | `sections.yaml` | Resume sections and the headings each can use |
 | `profiles/` | Resume recipes. `master.yaml` is the Master Resume |
-| `style.yaml` | Page size, margins, font, contact line |
+| `style.yaml` | How resumes look: which lines of the owner's Word resume to copy, date format |
+| `template/` | The owner's own Word resume, used as the template |
 | `templates/` | Blank entry, course and profile |
-| `tools/` | `sot.py` (check, search, preview, export) and `build_docx.py` (Word) |
+| `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume), `word_template.py` (read the owner's Word format) |
 | `build/` | Generated; safe to delete |
 
 `check` rejects any id that doesn't exist, so typos can't slip through.
@@ -57,5 +58,5 @@ It stops if the result contains a word from `never_print`.
 
 - New category or section: add it to `taxonomy.yaml` or `sections.yaml`.
 - New skill: add it to `skills.yaml`.
-- Different look: change `style.yaml`, or `tools/build_docx.py` for the layout itself.
+- Different look: change the template file or `style.yaml` ([how](../workflow/4-master-resume.md#setting-up-the-template)).
 - Queries: run `export`, then for example `sqlite3 build/sot.sqlite "select * from v_master"`.

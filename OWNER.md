@@ -30,7 +30,7 @@ Write only what can be said in public. Put names that must never be printed in `
 
 ## Preferences
 
-- Resume format (page size, font, order of sections, page limit):
+- Resume template (which file it came from, section order, page limit):
 - Wording (tone, spelling, things to avoid):
 - Tracking: log an application only when asked.
 - Git: commit only when asked.

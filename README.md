@@ -3,10 +3,10 @@
 A folder your AI coding agent (Codex, Claude Code or similar) uses to:
 
 1. **Collect** everything you've done into one database, with a source for every fact.
-2. **Generate** a master resume, and a tailored resume for each job, from that database.
+2. **Generate** a master resume, and a tailored resume for each job, in the same format as your own Word resume.
 3. **Track** every application, from finding the role to the final answer.
 
-Everything is plain text (YAML) plus two small Python tools. You talk to the agent; it edits the files.
+Everything is plain text (YAML) plus a few small Python tools. You talk to the agent; it edits the files.
 
 ## ⚠️ Keep your copy private
 
@@ -46,7 +46,8 @@ Open the folder in your agent and say:
 
 It works through the [workflow](workflow/) one step at a time and asks you when something is unclear. It helps to have these ready:
 
-- old resumes, your transcript, certificates and offer letters (tell it which folders)
+- **the resume whose format you want to keep, as a Word file (.docx).** Every generated resume copies its look.
+- other old resumes, your transcript, certificates and offer letters (tell it which folders)
 - your LinkedIn profile (on LinkedIn you can save your profile as a PDF)
 - your GitHub username and website, if you have them
 

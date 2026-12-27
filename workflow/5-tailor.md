@@ -24,7 +24,7 @@ If the owner only asks whether a job fits, answer that: what matches, what's mis
    ```bash
    soffice --headless --convert-to pdf <file.docx>
    ```
-8. Check the page count and look at the page itself.
+8. Check the page count and look at the page itself. It should look like the owner's own resume.
 
 Never add a skill or result just because the job asks for it. Every word must trace back to the database.
 
