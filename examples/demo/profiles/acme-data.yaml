@@ -1,0 +1,13 @@
+id: acme-data
+name: Acme, Data Analyst Intern
+description: Asks for SQL, dashboards and statistics.
+page_target: 1
+defaults: {max_bullets: 2, lens: [data], include_drafts: false}
+sections:
+- {section: education, title: EDUCATION}
+- {section: experience, title: WORK EXPERIENCE, entries: [2025-05_globex-data-intern]}
+- {section: ml-ai, title: MACHINE LEARNING, entries: [2024-10_bike-demand-forecast]}
+- section: skills
+  title: SKILLS
+  groups:
+  - {label: Data, items: 'SQL, Python, R, Tableau'}

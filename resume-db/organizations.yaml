@@ -1,0 +1,4 @@
+# Every organisation referenced by entries, education or people.
+# - {id: acme, name: Acme Pte Ltd, kind: company, url: 'https://...', what: One line on what it is}
+
+organizations: []

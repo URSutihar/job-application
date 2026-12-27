@@ -1,0 +1,18 @@
+# Recipe for one tailored resume. Copy to profiles/<company-role>.yaml and set id to the file name.
+# render: full (title, role, bullets) | compact (title, one bullet) | line (one line)
+
+id: company-role
+name: Company, Role
+description: Job link or what the job asks for, in one line.
+page_target: 1
+defaults:
+  max_bullets: 2
+  lens: []                       # e.g. [software, ai]; matching bullets are used first
+  include_drafts: false          # keep false: tailored resumes use approved bullets only
+sections:
+- {section: education, title: EDUCATION}
+- section: experience
+  title: EXPERIENCE
+  entries: []                    # - entry-id   or   - {id: entry-id, render: compact, max_bullets: 1}
+- {section: projects, title: PROJECTS, entries: []}
+- {section: skills, title: TECHNICAL SKILLS, groups: []}

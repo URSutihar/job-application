@@ -1,0 +1,40 @@
+# Copy to entries/<type>/YYYY-MM_slug.yaml, fill in, delete what you don't use, then run: python3 tools/sot.py check
+# Allowed values are in taxonomy.yaml, sections.yaml and skills.yaml.
+
+id: YYYY-MM_slug                 # must equal the file name
+type: project                    # the folder it lives in
+subtype: personal-project        # optional
+title: Short descriptive title
+org: null                        # optional, id from organizations.yaml
+role: null                       # optional
+start: YYYY-MM
+end: YYYY-MM                     # or: present
+period: null                     # optional
+status: completed
+location: null                   # optional
+summary: One plain sentence a stranger would understand.
+resume:
+  tier: jd                       # core | depth | jd | hidden
+  sections: [projects]           # every section it may appear in; first = home
+  priority: 2                    # 1 lead item, 3 filler
+  disclosure: full               # full | nda-general
+  heading: null                  # bold title line on the resume (default: title)
+  subheading: null               # role line on the resume (default: role)
+  award_line: null               # "Name: result (Issuer)", for the awards section
+  additional_line: null          # "Label – text", for the additional section
+domains: []
+skills: []
+modules: []                      # quoted course codes, e.g. ['ST101']
+people: []                       # - {id: jane-doe, role: supervisor}
+metrics: {}                      # numbers worth quoting
+bullets:
+  - text: Verb + what + how + result.
+    status: draft                # draft until the owner approves the wording
+    lens: []
+links: []                        # - {label: Repository, url: https://...}
+evidence:                        # at least one
+  - source: source-id            # from sources.yaml, plus an exact path or url
+    path: ~/path/to/file
+    what: What this proves
+decisions: []                    # - 'YYYY-MM-DD: what the owner decided'
+notes: null

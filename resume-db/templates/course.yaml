@@ -1,0 +1,18 @@
+# Copy to courses/<term>.yaml: one file per term. Only needed for students and recent graduates.
+
+term: Y1S1
+name: Year 1, Semester 1
+start: YYYY-MM
+end: YYYY-MM
+modules:
+- code: 'ST101'                  # keep quotes so codes stay text
+  name: Module name
+  grade: null
+  credits: null
+  area: null                     # core, major, minor, elective...
+  topics: []                     # from the official course page
+  skills: []                     # ids from skills.yaml
+  instructors: []                # - {id: jane-doe, confidence: confirmed}   (confirmed | likely | team)
+  projects: []                   # entry ids
+  links: {course_page: null, local_folder: null}
+  note: null

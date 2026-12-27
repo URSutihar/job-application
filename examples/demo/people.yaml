@@ -1,0 +1,3 @@
+people:
+- {id: jordan-kim, name: Jordan Kim, kind: industry, title: Analytics Manager, affiliation: globex, what: Internship manager}
+- {id: priya-shah, name: Dr Priya Shah, kind: academic, title: Lecturer, affiliation: springfield-university, what: Statistics instructor}

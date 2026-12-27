@@ -1,0 +1,14 @@
+# Skill ids grouped by category. Entries and courses reference these ids. A starter list: add, move or delete freely.
+
+categories:
+  programming: [python, r, java, c-cpp, sql, javascript, typescript, html-css, matlab]
+  ml-ai: [machine-learning, deep-learning, nlp, computer-vision, time-series-forecasting, llm-agents, rag, prompt-engineering]
+  libraries: [numpy, pandas, scikit-learn, pytorch, tensorflow]
+  software-engineering: [react, nodejs, fastapi, docker, postgresql, git, rest-api, testing, ci-cd, cloud]
+  data-analytics: [data-visualization, tableau, power-bi, excel, data-wrangling, web-scraping]
+  math-statistics: [probability, hypothesis-testing, regression, linear-algebra, calculus]
+  optimization-simulation: [linear-programming, metaheuristics, monte-carlo, agent-based-modeling]
+  finance: [valuation, equity-research, derivatives, portfolio-optimization, financial-modeling]
+  business: [requirements-gathering, business-plan, market-research, pitching]
+  design: [design-thinking, prototyping, user-research, figma]
+  people: [leadership, project-management, event-management, teaching, public-speaking, stakeholder-management]

@@ -1,0 +1,21 @@
+# The Master Resume: every core and depth entry, each in its home section. Sections with nothing in them are not printed.
+# Put entry ids under entries. Reorder sections to put the owner's strongest first.
+
+id: master
+name: Master Resume
+description: Everything resume-worthy. Tailored resumes pick from this.
+defaults:
+  max_bullets: 3
+  lens: []
+  include_drafts: true          # drafts are shown here so the owner can review them; never in a tailored resume
+sections:
+- {section: education, title: EDUCATION}
+- {section: awards, title: AWARDS & SCHOLARSHIPS, entries: []}
+- {section: experience, title: EXPERIENCE, entries: []}
+- {section: research, title: RESEARCH, entries: []}
+- {section: projects, title: PROJECTS, entries: []}
+- {section: competitions, title: HACKATHONS AND COMPETITIONS, entries: []}
+- {section: leadership, title: LEADERSHIP, entries: []}
+- {section: skills, title: TECHNICAL SKILLS, groups: []}          # - {label: Programming, items: 'Python, SQL'}
+- {section: coursework, title: RELEVANT COURSEWORK, groups: []}   # - {label: Statistics, modules: ['ST101']}
+- {section: additional, title: ADDITIONAL INFORMATION, include_languages: true, entries: []}

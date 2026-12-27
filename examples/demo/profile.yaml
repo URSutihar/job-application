@@ -1,0 +1,9 @@
+name: Alex Rivera
+location: Springfield
+contact: {phone: 555-0100, email: alex@example.com}
+links: {linkedin: 'https://example.com/in/alex', github: 'https://example.com/alex', website: null}
+languages:
+- {name: English, level: native}
+- {name: Spanish, level: intermediate}
+never_print: [Project Bluebird]
+evidence: []

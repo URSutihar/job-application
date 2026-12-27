@@ -1,0 +1,3 @@
+organizations:
+- {id: springfield-university, name: Springfield University, kind: university, what: Fictional university}
+- {id: globex, name: Globex Retail, kind: company, what: Fictional retail chain}

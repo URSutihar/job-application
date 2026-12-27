@@ -1,0 +1,13 @@
+term: Y2S1
+name: Year 2, Semester 1
+start: 2024-08
+end: 2024-12
+modules:
+- code: 'ST201'
+  name: Applied Regression
+  grade: A
+  topics: [Linear models, Model checking]
+  skills: [regression, r]
+  instructors:
+  - {id: priya-shah, confidence: confirmed}
+  projects: [2024-10_bike-demand-forecast]

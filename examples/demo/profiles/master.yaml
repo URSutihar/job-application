@@ -1,0 +1,18 @@
+id: master
+name: Master Resume
+defaults: {max_bullets: 3, include_drafts: true}
+sections:
+- {section: education, title: EDUCATION}
+- {section: awards, title: AWARDS & SCHOLARSHIPS, entries: [2023-08_merit-scholarship]}
+- {section: experience, title: EXPERIENCE, entries: [2025-05_globex-data-intern]}
+- {section: projects, title: PROJECTS, entries: [2024-10_bike-demand-forecast]}
+- section: skills
+  title: TECHNICAL SKILLS
+  groups:
+  - {label: Programming, items: 'Python, R, SQL'}
+  - {label: Analytics, items: 'Regression, Tableau, Excel'}
+- section: coursework
+  title: RELEVANT COURSEWORK
+  groups:
+  - {label: Statistics, modules: ['ST201']}
+- {section: additional, title: ADDITIONAL INFORMATION, include_languages: true}

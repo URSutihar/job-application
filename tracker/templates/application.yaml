@@ -1,0 +1,68 @@
+# One application = one file: applications/YYYY-MM-DD_company_role-slug.yaml (date = when you found it).
+# Quickest way: python3 tools/track.py add --company "Acme" --role "Data Analyst Intern" --url ... --found-via linkedin
+# Delete what you don't need. Values for kind/function/stage/etc. are in taxonomy.yaml.
+
+id: YYYY-MM-DD_company_role-slug       # must equal the file name
+company: company-id                    # from companies.yaml (track.py add creates it)
+role: Data Analyst Intern
+team: null                             # desk / team / department
+job_id: null                           # the company's requisition / job ID
+application_ref: null                  # confirmation number the portal gave you
+posting_url: null
+posting_copy: null                     # saved JD, e.g. documents/postings/<id>.pdf (postings disappear)
+kind: internship
+function: data-analytics
+level: intern
+location: null
+work_mode: onsite
+period: null                           # e.g. "Summer 2027", "Jan-Jun 2027", or start date
+duration: null
+compensation: {stated: null, expected: null, currency: null}
+eligibility: null                      # visa / citizenship / graduation-year requirements
+
+found_via: linkedin                    # taxonomy.yaml found_via
+found_date: YYYY-MM-DD
+found_note: null                       # e.g. "post by recruiter X", "campus career fair"
+deadline: null                         # YYYY-MM-DD
+priority: 2                            # 1 dream, 2 good fit, 3 backup
+interest: 3                            # 1-5, how much you want it
+fit_notes: null                        # why you fit / gaps to address
+
+stage: interested                      # current stage (track.py log keeps this updated)
+applied_date: null
+portal: linkedin                       # portals.yaml id
+portal_account: null                   # which email/login you used
+materials:
+  resume_profile: null                 # ../resume-db/profiles/<id>.yaml used to build the resume
+  resume_file: null                    # exact file sent
+  cover_letter_file: null
+  other: []                            # transcript, portfolio links, writing sample, answers to questions
+referral: {contact: null, requested: null, submitted: null, notes: null}
+
+contacts:                              # people involved in THIS application
+  - {id: contact-id, role: recruiter}
+
+assessments:
+  - {type: coding, platform: HackerRank, received: null, due: null, completed: null, result: null, notes: null}
+
+interviews:
+  - round: 1
+    date: null
+    format: video
+    interviewers: []                   # contact ids
+    topics: []
+    questions: []                      # what they asked: gold for the next one
+    self_rating: null                  # 1-5
+    thank_you_sent: null
+    notes: null
+
+offer: {date: null, base: null, bonus: null, other: null, deadline: null, decision: null, decision_date: null}
+outcome: {result: null, date: null, reason: null, feedback: null}
+
+next_action: {what: null, due: null}
+events:                                # append-only timeline (track.py log adds these)
+  - {date: YYYY-MM-DD, type: found, channel: null, with: [], note: null}
+
+tags: []
+notes: null
+evidence: []                           # [{path: ..., what: ...}] or [{email_subject: ..., date: ..., what: ...}]

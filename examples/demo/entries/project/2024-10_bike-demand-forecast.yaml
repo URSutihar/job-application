@@ -1,0 +1,25 @@
+id: 2024-10_bike-demand-forecast
+type: project
+subtype: course-project
+title: Bike Demand Forecast
+org: springfield-university
+start: 2024-10
+end: 2024-12
+period: Y2
+status: completed
+summary: Course project predicting hourly bike rentals from weather and calendar data.
+resume:
+  tier: core
+  sections: [projects, ml-ai]
+  priority: 1
+domains: [data-analytics, statistics]
+skills: [r, regression]
+modules: ['ST201']
+bullets:
+- text: Compared three regression models to predict hourly bike rentals from weather and calendar data, checking each on a held-out month.
+  status: approved
+  lens: [data, quant]
+links:
+- {label: Repository, url: 'https://example.com/alex/bikes'}
+evidence:
+- {source: github, url: 'https://example.com/alex/bikes', what: 'Code, commit dates and results'}

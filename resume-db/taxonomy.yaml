@@ -1,0 +1,61 @@
+# Allowed values used across resume-db. Add a new value here first; tools/sot.py rejects anything not listed.
+
+entry_types:            # each type is a folder under entries/
+  work: Paid or contracted job, internship, freelance work
+  teaching: Teaching assistant or tutoring roles
+  research: Research roles and independent research
+  leadership: Elected or appointed leadership, ambassador and representative roles
+  venture: Startups and business ideas founded or led
+  competition: Hackathons, case and pitch competitions, challenges
+  project: Course projects and personal/side projects
+  award: Awards, scholarships, rankings
+  certification: Certificates, credentials and training completions
+  volunteering: Unpaid community service
+  event: Events organised, hosted, presented at or attended
+  exchange: Overseas study trips and exchange programmes
+  test: Standardised test scores
+subtypes: [internship, full-time, part-time, freelance, research-assistant, self-study, hackathon, pitch-competition,
+  industry-project, course-project, personal-project, scholarship, ranking, prize, olympiad, training, ambassador,
+  student-chapter, class-rep, organiser, presenter, participant, study-trip]
+periods:                # optional; rename to match the owner's life (school terms, jobs, gap year...)
+  earlier: Before the main timeline starts (e.g. before university)
+  Y1: Year 1
+  Y2: Year 2
+  Y3: Year 3
+  Y4: Year 4
+  working: After graduation
+statuses: [completed, ongoing, paused, withdrawn, planned]
+domains: [ai-ml, llm-agents, nlp, data-analytics, finance, optimization, simulation, statistics, physics, software, web, mobile,
+  security, hardware, design, sustainability, energy, healthcare, education, entrepreneurship, marketing, operations, consulting,
+  community, humanities]
+people_roles: [supervisor, co-supervisor, mentor, industry-mentor, manager, instructor, course-lead, advisor, teammate, co-founder,
+  collaborator, client, organiser, speaker, contact, recommender]
+source_kinds: [local-file, local-folder, git-repo, web-page, web-profile, lms, paper, email, owner]
+bullet_status:
+  approved: The owner wrote or approved this wording
+  draft: Written from evidence by an agent; the owner has not approved it yet
+tiers:
+  core: In the master resume; strong for most jobs
+  depth: In the master resume; niche, shows depth for specific jobs
+  jd: Not in the master resume; use only when a job calls for it
+  hidden: Record only; the owner chose to keep it off resumes
+disclosure:
+  full: Can be described fully
+  nda-general: 'Confidential: general wording only, no partner names or result numbers'
+lenses:                 # the angle a bullet serves; a profile picks the lenses it wants
+  finance: Finance, valuation, trading
+  quant: Quantitative modelling and statistics
+  ai: Machine learning, LLM agents
+  software: Software engineering and systems building
+  systems: Optimisation, simulation, operations
+  research: Research methods and findings
+  science: Science and engineering
+  leadership: Leading people, organising, representing
+  consulting: Clients, requirements, business value
+  data: Data analysis and analytics
+  design: Design and product
+  teaching: Teaching and mentoring
+render_styles:
+  full: Title/date line, role line, bullets
+  compact: Title/date line with one bullet
+  line: Single line

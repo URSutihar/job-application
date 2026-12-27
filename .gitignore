@@ -1,0 +1,16 @@
+# macOS / Windows / editors
+.DS_Store
+Thumbs.db
+~$*
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated output (rebuild with sot.py and track.py)
+build/
+
+# Working notes from the search step; can hold personal data
+work/

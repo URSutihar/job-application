@@ -1,0 +1,14 @@
+# Who the owner is. Personal data: keep this repo private once filled in.
+
+name: null
+location: null
+contact:
+  phone: null
+  email: null
+links:                  # full URLs
+  linkedin: null
+  github: null
+  website: null
+languages: []           # - {name: English, level: native}
+never_print: []         # words that must never appear in a resume (confidential client or partner names). The tools refuse to print them.
+evidence: []            # - {source: linkedin, what: Contact details}

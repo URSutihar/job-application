@@ -1,0 +1,16 @@
+id: 2023-08_merit-scholarship
+type: award
+subtype: scholarship
+title: Merit Scholarship
+org: springfield-university
+start: 2023-08
+period: Y1
+status: completed
+summary: Entrance scholarship covering half of tuition.
+resume:
+  tier: core
+  sections: [awards]
+  priority: 1
+  award_line: 'Merit Scholarship: half tuition for four years (Springfield University)'
+evidence:
+- {source: owner, what: 'Award and value (told 2026-01-10)'}

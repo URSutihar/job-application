@@ -1,0 +1,7 @@
+# Where facts come from. Evidence items cite these by id and add the exact path or URL.
+# ~ is the home folder; a relative path is relative to resume-db/.
+# - {id: linkedin, kind: web-profile, name: LinkedIn profile, url: 'https://...', what: 'Roles and dates, read on YYYY-MM-DD'}
+# - {id: old-resume, kind: local-file, name: Resume from 2025, path: ~/Documents/resume.docx, what: The owner's own wording}
+# - {id: owner, kind: owner, name: Told by the owner, what: Answers given in chat; date them in the evidence line}
+
+sources: []

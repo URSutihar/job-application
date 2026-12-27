@@ -1,0 +1,64 @@
+# Controlled vocabularies for the application tracker. Add values here first; tools/track.py rejects unknown ones.
+
+stages:            # pipeline, roughly in order
+  interested: Saved; not applied yet
+  preparing: Tailoring resume / cover letter / waiting on referral
+  applied: Application submitted
+  referred: Submitted via a referral
+  screening: Recruiter or HR screen
+  assessment: Online assessment / test / case / take-home
+  interviewing: One or more interview rounds in progress
+  final: Final round / superday
+  offer: Offer received
+  accepted: Offer accepted
+  declined: Offer declined
+  rejected: Rejected by the company
+  withdrawn: Withdrew the application
+  ghosted: No response after follow-up
+  closed: Posting closed before applying
+terminal_stages: [accepted, declined, rejected, withdrawn, ghosted, closed]
+
+kinds: [internship, full-time, part-time, contract, freelance, research, graduate-programme, programme, scholarship, fellowship, competition, exchange, volunteer, other]
+functions: [software-engineering, data-science, data-analytics, ml-engineering, ai-engineering, product, design, research, finance, consulting, operations, marketing, sales, human-resources, legal, education, healthcare, engineering, other]
+work_modes: [onsite, hybrid, remote]
+levels: [intern, new-grad, entry, mid, senior, student-programme, other]
+
+# Add the job boards you use (they can be specific, e.g. a national job portal).
+found_via: [linkedin, indeed, glassdoor, job-board, company-site, school-career-portal, career-fair, email-alert, referral, recruiter-outreach, professor, friend, alumni, event, newsletter, other]
+
+event_types:       # timeline entries; "stage" sets the application's stage when logged
+  found: {stage: interested}
+  saved: {stage: interested}
+  prepared: {stage: preparing}
+  referral-requested: {}
+  referral-submitted: {stage: referred}
+  applied: {stage: applied}
+  acknowledged: {}
+  screening-scheduled: {stage: screening}
+  screening-done: {stage: screening}
+  assessment-received: {stage: assessment}
+  assessment-done: {stage: assessment}
+  interview-scheduled: {stage: interviewing}
+  interview-done: {stage: interviewing}
+  final-scheduled: {stage: final}
+  final-done: {stage: final}
+  offer: {stage: offer}
+  accepted: {stage: accepted}
+  declined: {stage: declined}
+  rejected: {stage: rejected}
+  withdrawn: {stage: withdrawn}
+  ghosted: {stage: ghosted}
+  closed: {stage: closed}
+  follow-up-sent: {}
+  thank-you-sent: {}
+  message: {}
+  call: {}
+  note: {}
+
+channels: [email, linkedin, phone, video-call, in-person, portal, whatsapp, telegram, other]
+assessment_types: [coding, math-quant, aptitude, psychometric, game-based, video-interview, case-study, take-home, written, other]
+interview_formats: [phone, video, onsite, panel, technical, behavioural, case, superday, other]
+contact_kinds: [recruiter, hiring-manager, interviewer, referrer, employee, alumni, professor, friend, other]
+currency: null    # default currency for new applications, e.g. USD
+
+priorities: {1: Dream / top target, 2: Good fit, 3: Backup / exploratory}

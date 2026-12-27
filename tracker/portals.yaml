@@ -1,0 +1,15 @@
+# Where applications are found and submitted. Add your own (e.g. a company's Workday site) as you go.
+# account: which login/email you used there. Never store passwords.
+
+portals:
+- {id: linkedin, name: LinkedIn Jobs, url: 'https://www.linkedin.com/jobs/', account: null}
+- {id: indeed, name: Indeed, url: 'https://www.indeed.com', account: null}
+- {id: school-career-portal, name: School career portal, url: null, account: null}
+- {id: company-site, name: Company careers site, url: null, account: null}
+- {id: workday, name: Workday, url: null, account: null}
+- {id: greenhouse, name: Greenhouse, url: null, account: null}
+- {id: lever, name: Lever, url: null, account: null}
+- {id: ashby, name: Ashby, url: null, account: null}
+- {id: successfactors, name: SAP SuccessFactors, url: null, account: null}
+- {id: email, name: Direct email, url: null, account: null}
+- {id: other, name: Other, url: null, account: null}

@@ -1,0 +1,4 @@
+sources:
+- {id: transcript, kind: web-page, name: Transcript, url: 'https://example.com/transcript', what: Modules and grades}
+- {id: github, kind: web-profile, name: GitHub, url: 'https://example.com/alex', what: Repositories and commit dates}
+- {id: owner, kind: owner, name: Told by the owner, what: Answers given in chat}
