@@ -89,6 +89,7 @@ def build(db, pid, dest):
         'word/document.xml': XML + f'<w:document {W} {R}><w:body>{"".join(body)}{sect}</w:body></w:document>',
     }
     dest = pathlib.Path(dest).expanduser().resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
             z.writestr(name, data)

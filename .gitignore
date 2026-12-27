@@ -13,4 +13,4 @@ __pycache__/
 build/
 
 # Working notes from the search step; can hold personal data
-work/
+/work/

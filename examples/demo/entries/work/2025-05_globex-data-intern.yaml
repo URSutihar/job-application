@@ -1,0 +1,36 @@
+id: 2025-05_globex-data-intern
+type: work
+subtype: internship
+title: Globex Retail internship
+org: globex
+role: Data Analyst Intern
+start: 2025-05
+end: 2025-08
+period: Y2
+status: completed
+summary: Summer internship building stock reports for a retail chain.
+resume:
+  tier: core
+  sections: [experience]
+  priority: 1
+  heading: Globex Retail
+  subheading: Data Analyst Intern
+domains: [data-analytics, operations]
+skills: [sql, python, tableau]
+people:
+- {id: jordan-kim, role: manager}
+metrics: {stores: 40}
+bullets:
+- text: Built a daily stock report for 40 stores in SQL and Tableau, replacing a spreadsheet the team updated by hand.
+  status: approved
+  lens: [data]
+- text: Agreed report requirements with store managers and trained them to use the dashboard.
+  status: approved
+  lens: [consulting]
+- text: Wrote automated checks that flagged missing store data before the report went out.
+  status: draft
+  lens: [software, data]
+evidence:
+- {source: owner, what: 'Role, dates and number of stores (told 2026-01-10)'}
+decisions:
+- '2026-01-10: leave out the internal name of the reporting project (confidential)'
