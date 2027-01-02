@@ -5,15 +5,18 @@
   python3 tools/sync.py now                                       send now
   python3 tools/sync.py show [profile]                            print exactly what would be sent (profile: as if the profile page were on)
   python3 tools/sync.py profile on|off                            also send the profile page, or remove it from the site. Off until the owner asks
+  python3 tools/sync.py files on|off                              also send small copies of each application's files, or remove them. Off until the owner asks
   python3 tools/sync.py off                                       stop sending (what is on the site stays until you delete it there)
 
 Once connected, track.py and find.py send by themselves after every change. Each send is the full current picture, so a missed one doesn't matter.
 
 Sent:       company and its website (for the logo), role, location, link, stage, dates, deadline, next step; openings found; search progress.
 Profile page, only if turned on: see portfolio.py.
-Never sent: passwords, resumes, form answers, notes, salary, contacts.
+Files, only if turned on: each application's resume, cover letter, saved posting and materials.other, if they are in documents/.
+PDFs go as low-quality grey pictures, notes (.md, .txt) as they are. Only new or changed ones are sent.
+Never sent: passwords, form answers, notes, salary, contacts.
 """
-import getpass, hashlib, json, pathlib, re, sys, urllib.error, urllib.request
+import getpass, hashlib, json, pathlib, re, sys, tempfile, urllib.error, urllib.request
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -89,22 +92,77 @@ def payload(with_profile=False):
     return out
 
 
+PRIVATE = ('portal-form.md', 'application-answers.md')    # form answers stay here
+
+
+def files():
+    """Every file the dashboard may show: {application, kind, name, hash, type}, and hash -> where it is."""
+    out, where = [], {}
+    for a in T.load()['apps']:
+        m = a.get('materials') or {}
+        for kind, name in [('resume', m.get('resume_file')), ('cover-letter', m.get('cover_letter_file')), ('posting', a.get('posting_copy')), *(('other', x) for x in m.get('other') or [])]:
+            f = (T.ROOT / name).resolve() if isinstance(name, str) and len(name) < 300 else None
+            if f and f.suffix.lower() in ('.docx', '.doc'):
+                f = f.with_suffix('.pdf')
+            kinds = {'.pdf': 'jpg', '.md': 'txt', '.txt': 'txt'}
+            if not f or T.DOCS.resolve() not in f.parents or 'review' in f.parts or f.name in PRIVATE or f.suffix.lower() not in kinds or not f.is_file():
+                continue
+            kind_of = kinds[f.suffix.lower()]
+            h = hashlib.sha256(f'1{kind_of}'.encode() + f.read_bytes()).hexdigest()[:32]    # raise the 1 to send all again
+            out.append(dict(application=a['id'], kind=kind, name=f.name, hash=h, type=kind_of))
+            where[h] = f
+    return out, where
+
+
+def send_files(conn, listed, where, timeout):
+    """Tell the site which files there are, then send the ones it lacks. None when it worked, else what went wrong."""
+    sys.path.insert(0, str(T.RESUME_DB / 'tools'))
+    import to_images
+    body = json.dumps(dict(files=listed), ensure_ascii=False).encode()
+    answer, bad = post(conn, '/api/files', body, timeout)
+    for h in [] if bad else answer['missing']:
+        f = where[h]
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                pages = [f] if f.suffix.lower() != '.pdf' else to_images.images(f, tmp)
+                for n in range(len(pages), 0, -1):    # page 1 last: it marks the file as complete
+                    kind = 'txt' if pages[0] is f else 'jpg'
+                    _, bad = post(conn, f'/api/files?path={answer["folder"]}/{h}/{n}.{kind}', pages[n - 1].read_bytes(), timeout, 'PUT')
+                    if bad:
+                        return f'{f.name}: {bad}'
+            except Exception as e:  # noqa: BLE001
+                return f'{f.name}: {e}'
+    if not bad and answer['missing']:
+        answer, bad = post(conn, '/api/files', body, timeout)    # now they count as stored
+        bad = bad or ('some files did not arrive' if answer['missing'] else None)
+    return f'files: {bad}' if bad else None
+
+
 def send(conn, body, timeout):
-    """None when it worked, else what went wrong."""
-    req = urllib.request.Request(conn['url'] + '/api/sync', data=body, method='POST', headers={
+    """Progress, then files if turned on. None when it worked, else what went wrong."""
+    _, bad = post(conn, '/api/sync', body, timeout)
+    if not bad and conn.get('files'):
+        bad = send_files(conn, *files(), timeout)
+    if not bad:
+        T.BUILD.mkdir(exist_ok=True)
+        STATE.write_text(json.dumps(dict(sent=digest(conn, body))))
+    return bad
+
+
+def post(conn, path, body, timeout, method='POST'):
+    """(answer, None) when it worked, else (None, what went wrong)."""
+    req = urllib.request.Request(conn['url'] + path, data=body, method=method, headers={
         'Authorization': f'Bearer {conn["key"]}', 'Content-Type': 'application/json', 'User-Agent': 'job-application-tool'})
     try:
         with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as r:
-            json.load(r)
+            return json.load(r), None
     except urllib.error.HTTPError as e:
         try:
-            return json.load(e).get('error') or f'error {e.code}'
+            return None, json.load(e).get('error') or f'error {e.code}'
         except (ValueError, AttributeError):
-            return f'error {e.code}'
+            return None, f'error {e.code}'
     except (OSError, ValueError) as e:
-        return str(getattr(e, 'reason', e))
-    T.BUILD.mkdir(exist_ok=True)
-    STATE.write_text(json.dumps(dict(sent=digest(conn, body))))
+        return None, str(getattr(e, 'reason', e))
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -114,7 +172,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def digest(conn, body):
-    return hashlib.sha256(conn['url'].encode() + conn['key'].encode() + body).hexdigest()
+    listed = json.dumps(files()[0]) if conn.get('files') else ''
+    return hashlib.sha256(conn['url'].encode() + conn['key'].encode() + body + listed.encode()).hexdigest()
 
 
 def auto():
@@ -166,6 +225,15 @@ if __name__ == '__main__':
             sys.exit(f'not updated: {bad}')
         connections.write('dashboard', {**c, 'profile': on})
         print('the profile page is on the dashboard' if on else 'the profile page is off and removed from the dashboard')
+    elif cmd == 'files' and sys.argv[2:] in (['on'], ['off']):
+        c = connections.read('dashboard') or sys.exit('not connected: run connect first')
+        on = sys.argv[2] == 'on'
+        listed, where = files() if on else ([], {})
+        bad = send_files(c, listed, where, 30)
+        if bad:
+            sys.exit(f'not updated: {bad}')
+        connections.write('dashboard', {**c, 'files': on})
+        print(f'{len(listed)} files of {len({x["application"] for x in listed})} applications are on the dashboard' if on else 'files are off and removed from the dashboard')
     elif cmd == 'show':
         print(json.dumps(payload(sys.argv[2:] == ['profile'] or connections.read('dashboard').get('profile') or False), indent=1, ensure_ascii=False))
     elif cmd == 'off':

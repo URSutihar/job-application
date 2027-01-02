@@ -83,6 +83,6 @@ python3 tools/track.py board
 python3 tools/track.py check
 python3 tools/track.py export
 python3 tools/find.py targets | start | add | visited | status | list | pick | skip | close | stop   # see workflow/5-find.md
-python3 tools/sync.py now | show | profile on | profile off | off      # see workflow/10-dashboard.md
+python3 tools/sync.py now | show | files on/off | profile on/off | off      # see workflow/10-dashboard.md
 python3 tools/tg.py where | ask | answered | wait | inbox | send | file | away      # see workflow/11-telegram.md
 ```

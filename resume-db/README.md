@@ -18,7 +18,7 @@ The record of everything the owner has done. Plain YAML, one file per item. Resu
 | `template/` or `archive/` | The owner's own Word resume, used as the template |
 | `images/` | Logos and a photo for the dashboard's profile page (optional) |
 | `templates/` | Blank entry, course and profile |
-| `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume or cover letter), `to_pdf.py` (Word to PDF), `word_template.py` (read the owner's Word format) |
+| `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume or cover letter), `to_pdf.py` (Word to PDF), `to_images.py` (small pictures of a PDF), `word_template.py` (read the owner's Word format) |
 | `build/` | Generated; safe to delete |
 
 `check` rejects any id that doesn't exist, so typos can't slip through.

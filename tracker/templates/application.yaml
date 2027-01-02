@@ -36,7 +36,7 @@ materials:
   resume_profile: null                 # ../resume-db/profiles/<id>.yaml used to build the resume
   resume_file: null                    # exact file sent
   cover_letter_file: null
-  other: []                            # transcript, portfolio links, writing sample, answers to questions
+  other: []                            # links, or files in documents/<company>/other/: transcript, writing sample
 referral: {contact: null, requested: null, submitted: null, notes: null}
 
 contacts:                              # people involved in THIS application

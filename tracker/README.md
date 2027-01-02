@@ -23,6 +23,7 @@ tracker/
 │       ├── resumes/         the exact resume files you sent
 │       ├── cover-letters/
 │       ├── postings/        saved copies of job descriptions (postings disappear)
+│       ├── other/           anything else you sent, listed under materials.other
 │       └── portal-form.md   answers only that company asks for
 ├── templates/               application (every field, with comments), target, portals, portal-form
 ├── tools/track.py           add, log, contact, board, check, export

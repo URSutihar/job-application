@@ -16,9 +16,19 @@ Nothing to do. `track.py` (add, log, check) and `find.py` send by themselves whe
 
 - `sync.py now` sends straight away, `sync.py show` prints exactly what is sent, `sync.py off` disconnects.
 - **Sent:** company and its website, role, location, link, stage, dates, deadline, next step, openings found, search progress.
-- **Never sent:** passwords, resumes, form answers, notes, salary, contacts. Names of saved contacts and email addresses are taken out of the next step, but don't write private things there.
+- **Never sent:** passwords, form answers, notes, salary, contacts. Names of saved contacts and email addresses are taken out of the next step, but don't write private things there.
 - **Logos** come from the company's `website` in `companies.yaml`. Fill it in for each new company (`find.py visited --website`, or edit the file).
 - Change things here, not on the site. To delete what is on the site, the owner uses Settings, Delete account.
+
+## Files of each application (optional)
+
+Shows the resume, cover letter, saved job posting and other files when the owner opens an application on the site. Off until the owner asks: resumes hold their phone and email, and whoever runs the site can open its storage.
+
+- `sync.py files on` sends them and keeps them up to date; `sync.py files off` removes them from the site.
+- It reads `materials.resume_file`, `materials.cover_letter_file`, `posting_copy` and `materials.other` of the application. To add another file, put it in `documents/<company>/other/` and list its path under `materials.other`.
+- Only files inside `tracker/documents/` are sent. Never sent: form answers (`portal-form.md`, `application-answers.md`), pictures in `review/`, and anything elsewhere on the computer.
+- PDFs go as small grey pictures (readable, about 110 KB a page, up to 20 pages). For a Word file it takes the PDF next to it. `.md` and `.txt` files go as they are, so don't write private notes in a saved posting.
+- On Windows or Linux it needs `pdftoppm` (from poppler).
 
 ## Profile page (optional)
 
