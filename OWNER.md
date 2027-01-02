@@ -39,7 +39,7 @@ Write only what can be said in public. Put names that must never be printed in `
 
 - Resume template (which file it came from, section order, page limit):
 - Wording (tone, spelling, things to avoid):
-- Resume file names:
+- Resume file names (blank: the default in [6-tailor](workflow/6-tailor.md)):
 - Mailboxes used for applications:
 - Tracking: log an application only when asked, or when asked to apply.
 - Git: commit only when asked.

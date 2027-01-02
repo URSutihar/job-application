@@ -18,7 +18,7 @@ If the owner only asks whether a job fits, answer that: what matches, what's mis
    - Name exact bullets with `bullets: [key, key]`, or a different `heading`, when one job needs it.
 5. Preview with `python3 tools/sot.py render <profile>`.
 6. **Drafts that suit this job:** show the owner each draft bullet you'd like to use, and ask: keep, change or leave out. Save the answer to the entry as `approved` (or leave it `draft`), so it's ready next time. Don't bring up drafts that don't fit the job. An entry with no approved bullet prints its summary instead.
-7. Make the Word file, then the PDF, from `resume-db/`. The file name follows `OWNER.md`:
+7. Make the Word file, then the PDF, from `resume-db/`. Name it as `OWNER.md` says. If it says nothing, use `<Full_Name>_<Company>_<Role_Name>_<JobID>`, for example `Alex_Tan_Acme_Data_Analyst_Intern_12345`: underscores for spaces, no other symbols, and no job ID if the posting has none. Cover letters add `_Cover_Letter`.
    ```bash
    python3 tools/build_docx.py <profile> ../tracker/documents/<company>/resumes/<name>.docx
    ```
