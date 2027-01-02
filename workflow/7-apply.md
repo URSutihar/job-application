@@ -68,6 +68,7 @@ Your first reply when the owner says to apply. Nothing is prepared or filled in 
 - Upload the resume made for this job and check the file name.
 - If the portal fills things in from the resume or an older application, check every row and fix what is wrong.
 - Read each page back before moving on. Fields get missed.
+- Decline all cookies by default, on every site. If there is no Decline button, choose only the necessary ones, or close the banner without accepting.
 - Untick every optional box: newsletters, job alerts, marketing, keeping the details for other roles or a talent pool, sharing with partners. Do this on sign-up pages too; they are often ticked already. Tick only what the application can't be sent without.
 - Questions in the owner's own words ("Why this company?"): see "Written answers" in [6-tailor](6-tailor.md).
 - Fit work descriptions and skills to the job, using facts from `resume-db` only.
