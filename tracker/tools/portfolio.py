@@ -66,6 +66,11 @@ def build():
     order = [sot.item_id(i) for s in master.get('sections') or [] for i in s.get('entries') or []]
 
     entries, used, images = [], {}, {}
+
+    def keep(file):
+        if file and file not in images and (data := picture(file)):
+            images[file] = data
+
     for e in visible:
         r, org = e['resume'], orgs.get(e.get('org'))
         part = PART.get(e['type'], 'work')
@@ -75,8 +80,7 @@ def build():
             for s in skills:
                 used[s] = used.get(s, 0) + 1
         file = e.get('logo') or (org or {}).get('logo')
-        if file and file not in images and (data := picture(file)):
-            images[file] = data
+        keep(file)
         logo = None if file in images else domain({'url': e['logo']}) if e.get('logo') else domain(org) or (domain(school) if e.get('modules') and not org else None)
         role = str(r.get('subheading') or (e.get('role') if e['type'] != 'project' else '') or '').split(' | ')[0]
         card = e.get('card') or {}
@@ -93,11 +97,15 @@ def build():
                                 skills=[], points=[], groups=[], link=None, team=None, featured=None))
     entries.sort(key=lambda e: str(e['start']), reverse=True)
 
+    for d in degrees:
+        keep((orgs.get(d.get('institution')) or {}).get('logo'))
+
     out = dict(
         name=me.get('name'), photo=picture(page.get('photo'), 200), images=images, email=contact.get('email'), phone=contact.get('phone'), headline=page.get('headline') or ', '.join(x for x in (degrees and degrees[0].get('major'), school and school['name']) if x) or None,
         location=me.get('location'), focus=page.get('focus') or [], links={k: v for k, v in (me.get('links') or {}).items() if v and k in ('linkedin', 'github', 'website')},
         languages=[dict(name=x['name'], level=x.get('level')) for x in me.get('languages') or [] if x.get('show', True)],
         education=[dict(school=(orgs.get(d.get('institution')) or {}).get('name') or d.get('institution'), domain=domain(orgs.get(d.get('institution'))),
+                        image=next((f for f in [(orgs.get(d.get('institution')) or {}).get('logo')] if f in images), None),
                         degree=' in '.join(x for x in (d.get('degree'), d.get('major')) if x), start=month(d.get('start')), end=month(d.get('end')), expected=bool(d.get('expected')),
                         score=score(d) if grades else None,
                         details=[dict(label=x['label'], items=x['items']) for x in d.get('details') or []]) for d in degrees],
