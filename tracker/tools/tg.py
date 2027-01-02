@@ -31,7 +31,7 @@ import track as T  # noqa: E402
 import connections  # noqa: E402
 
 DIR = T.BUILD / 'telegram'          # open questions and unread messages
-AWAY, OFFSET, LOCK, ANSWERED, LISTENER = (DIR / n for n in ('away', 'offset', 'lock', 'answered', 'listener'))
+AWAY, OFFSET, LOCK, ANSWERED, LISTENER, BUSY = (DIR / n for n in ('away', 'offset', 'lock', 'answered', 'listener', 'busy'))
 CODEX_CHAT = None if os.environ.get('CLAUDECODE') else os.environ.get('CODEX_THREAD_ID')    # Codex sets this for every command it runs
 HOLD_MINUTES = 9                    # agents can't keep one command running much longer
 API = 'https://api.telegram.org'
@@ -261,8 +261,46 @@ def codex():
     sys.exit('can\'t post into this Codex chat: "codex queue" was not found. Update Codex, or see "In Codex" in workflow/11-telegram.md')
 
 
+def listening(chat):
+    """Whether a listener is running for this Codex chat."""
+    pid, _, its_chat = (LISTENER.read_text() if LISTENER.exists() else '').partition(' ')
+    return pid.isdigit() and its_chat == chat and alive(int(pid))
+
+
+def busy(chat):
+    """Whether Codex is in the middle of a turn in this chat, so that its next step will pick the message up (cmd_hook)."""
+    with contextlib.suppress(OSError):
+        return listening(chat) and BUSY.read_text() == chat and time.time() - BUSY.stat().st_mtime < 300
+    return False
+
+
+def cmd_hook(a):
+    """Run by Codex itself (.codex/hooks.json): hands over unread messages between two steps, without waiting for the turn to end."""
+    try:
+        d = json.load(sys.stdin)
+        event, chat = d.get('hook_event_name'), d.get('session_id')
+        if not chat or d.get('agent_id') or not listening(chat):    # another chat, or a subagent
+            return
+        if event in ('Stop', 'Interrupt'):
+            return BUSY.unlink(missing_ok=True)
+        BUSY.write_text(chat)
+        new = []
+        for p in sorted(DIR.glob('t-*.json')):
+            with contextlib.suppress(FileNotFoundError):
+                text = json.loads(p.read_text(encoding='utf-8'))
+                p.replace(p.with_name('p' + p.name[1:]))
+                new.append(text)
+        if new:
+            print(json.dumps({'hookSpecificOutput': {'hookEventName': event, 'additionalContext':
+                              'From the owner, on Telegram, while you work. Acknowledge with tg.py send before your next step, then act on it:\n' + '\n'.join(map(str, new))}}))
+    except (ValueError, OSError):
+        pass    # never get in the way of Codex's own work
+
+
 def post_to_codex(path):
     """Post unread messages into the chat, which starts Codex if it is idle. What went wrong, or None."""
+    if busy(CODEX_CHAT):
+        return None
     for p in sorted(DIR.glob('t-*.json')):
         text = json.loads(p.read_text(encoding='utf-8'))
         try:
@@ -332,6 +370,8 @@ def parents():
 
 
 def alive(pid):
+    if os.name != 'posix':    # there, asking would end the process
+        return True
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -378,7 +418,7 @@ def cmd_connect(a):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
-    for n in ('connect', 'where', 'answered', 'off'):
+    for n in ('connect', 'where', 'answered', 'off', 'hook'):
         sp.add_parser(n)
     sp.add_parser('away').add_argument('state', choices=('on', 'off'))
     sp.add_parser('wait').add_argument('id', type=int)
@@ -390,7 +430,7 @@ if __name__ == '__main__':
     x.add_argument('question'); x.add_argument('--options', nargs='+'); x.add_argument('--wait', type=float, default=120); x.add_argument('--after', type=float, default=0)
     args = ap.parse_args()
     try:
-        {'connect': cmd_connect, 'where': cmd_where, 'answered': cmd_answered, 'ask': lambda a: ask_for_codex(a) if a.after and CODEX_CHAT else cmd_ask(a), 'wait': lambda a: wait_for(a.id), 'inbox': cmd_inbox, 'file': cmd_file, 'send': lambda a: say(a.text) and print('sent'),
+        {'connect': cmd_connect, 'where': cmd_where, 'answered': cmd_answered, 'ask': lambda a: ask_for_codex(a) if a.after and CODEX_CHAT else cmd_ask(a), 'wait': lambda a: wait_for(a.id), 'inbox': cmd_inbox, 'hook': cmd_hook, 'file': cmd_file, 'send': lambda a: say(a.text) and print('sent'),
          'away': lambda a: set_away(a.state == 'on'), 'off': lambda a: connections.write('telegram', None)}[args.cmd](args)
     except TelegramError as e:
         sys.exit(f'Telegram: {e}')

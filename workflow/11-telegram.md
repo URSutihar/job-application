@@ -72,7 +72,8 @@ Codex doesn't notice when a background command ends, so there the same commands 
 - **Start `inbox --wait` once per chat,** in the background, then end your turn. It needs the internet and Codex's own files, so ask to run it outside the sandbox. Check that it prints `listening`.
 - It keeps running. Each message arrives in this chat as "From the owner, on Telegram: …" and starts your turn. Acknowledge with `tg.py send`, do it, and send the result. Don't start the listener again (skip step 2 above).
 - `ask --after 5` works the same way: the answer arrives in this chat. Run it in the background, outside the sandbox.
-- If you're busy, a message waits until your turn ends. So run `tg.py inbox` before every submit: it also shows what was already posted here and when.
+- **While you're working,** a message is handed to you after your current step, through the hook in `.codex/hooks.json`. Acknowledge it with `tg.py send` before the next step. The owner has to trust the hook once: **Review hooks** in the app's message box or under Settings > Hooks, or `/hooks` in the terminal. Ask them to when you first start the listener. Until they do, messages wait until your turn ends.
+- Steps without a hook, such as a web search, don't hand over messages, and one long command holds them until it finishes. So still run `tg.py inbox` before every submit: it also shows what was already posted here and when.
 - Only the newest chat listens. Starting the listener in another chat stops the older one.
 - Never answer by starting another Codex in a terminal (`codex exec`): the owner wouldn't see it in this chat.
 - **If it says it can't post into this chat:** update Codex. Until then, run `tg.py inbox` in a loop without ending your turn while the owner is away.
