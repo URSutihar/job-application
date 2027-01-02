@@ -12,13 +12,14 @@
   python3 tools/tg.py send "text"             a message that needs no answer
   python3 tools/tg.py file <path> ["text"]    sends a resume, cover letter, or picture of a filled-in form (from documents/<company>/review)
   python3 tools/tg.py inbox [--wait]          prints what the owner sent on their own, if anything. --wait: until a message comes. Run that in the background
+                                              In Codex it keeps running and posts each message into the chat that started it, because Codex doesn't notice when a command ends
   python3 tools/tg.py off                     forget the bot
 
 ask and wait return after 9 minutes at most, so give the command a 10 minute limit (with --after they run until it is over). Exit 3: no answer yet, run wait. Exit 2: the question closed
 without an answer. Exit 4: answered in the chat. With --options only one of those answers counts.
 Only the linked Telegram account is listened to; anyone else is ignored.
 """
-import argparse, contextlib, getpass, json, os, pathlib, re, secrets, subprocess, sys, time, urllib.error, urllib.request
+import argparse, contextlib, getpass, io, json, os, pathlib, re, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
 
 try:
     import fcntl
@@ -30,7 +31,8 @@ import track as T  # noqa: E402
 import connections  # noqa: E402
 
 DIR = T.BUILD / 'telegram'          # open questions and unread messages
-AWAY, OFFSET, LOCK, ANSWERED = (DIR / n for n in ('away', 'offset', 'lock', 'answered'))
+AWAY, OFFSET, LOCK, ANSWERED, LISTENER = (DIR / n for n in ('away', 'offset', 'lock', 'answered', 'listener'))
+CODEX_CHAT = None if os.environ.get('CLAUDECODE') else os.environ.get('CODEX_THREAD_ID')    # Codex sets this for every command it runs
 HOLD_MINUTES = 9                    # agents can't keep one command running much longer
 API = 'https://api.telegram.org'
 
@@ -218,6 +220,8 @@ def wait_for(mid, began=None, hold=True):
 
 
 def cmd_inbox(a):
+    if a.wait and CODEX_CHAT:
+        return listen_for_codex()
     started_by = parents()
     while all(map(alive, started_by)):
         try:
@@ -228,18 +232,91 @@ def cmd_inbox(a):
                 raise
             print(f'Telegram: {e}; trying again', file=sys.stderr)
             time.sleep(10)
-        if show_new() or not a.wait:
+        if show_new(posted=not a.wait) or not a.wait:
             return
 
 
-def show_new():
-    found = sorted(DIR.glob('t-*.json'))
+def show_new(posted):
+    """Print unread messages. posted: also those already posted into a Codex chat, in case it was too busy to see them."""
+    found = sorted([*DIR.glob('t-*.json'), *(DIR.glob('p-*.json') if posted else [])], key=lambda p: p.name[2:])
     for p in found:
         with contextlib.suppress(FileNotFoundError):  # another command just showed it
-            text = json.loads(p.read_text(encoding='utf-8'))
+            text, at = json.loads(p.read_text(encoding='utf-8')), time.strftime('%H:%M', time.localtime(p.stat().st_mtime))
             p.unlink()
-            print(text, flush=True)
+            print(f'[already posted into the chat at {at}] {text}' if p.name.startswith('p-') else text, flush=True)
     return found
+
+
+def codex():
+    """The Codex program, to post into a chat with "codex queue": the one running this, else the installed one."""
+    names = []
+    if os.name == 'posix':
+        names = [subprocess.run(['ps', '-o', 'comm=', '-p', str(p)], capture_output=True, text=True).stdout.strip() for p in parents()]
+        names = [n for n in names if os.path.basename(n) == 'codex' and os.path.isabs(n)]
+    for path in [*names, shutil.which('codex')]:
+        if path and not path.lower().endswith(('.cmd', '.bat')):  # those can garble a message
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                if subprocess.run([path, 'queue', '--help'], capture_output=True, timeout=30).returncode == 0:
+                    return path
+    sys.exit('can\'t post into this Codex chat: "codex queue" was not found. Update Codex, or see "In Codex" in workflow/11-telegram.md')
+
+
+def post_to_codex(path):
+    """Post unread messages into the chat, which starts Codex if it is idle. What went wrong, or None."""
+    for p in sorted(DIR.glob('t-*.json')):
+        text = json.loads(p.read_text(encoding='utf-8'))
+        try:
+            r = subprocess.run([path, 'queue', '--thread', CODEX_CHAT, f'--message=From the owner, on Telegram: {text}'], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return type(e).__name__
+        if r.returncode:
+            return (r.stderr.strip().splitlines() or ['error'])[-1][:300]
+        p.replace(p.with_name('p' + p.name[1:]))
+        print('posted a message into the chat', flush=True)
+    return None
+
+
+def listen_for_codex():
+    path, started_by, told, me = codex(), parents(), False, f'{os.getpid()} {CODEX_CHAT}'
+    try:
+        poll(1)
+    except TelegramError as e:
+        sys.exit(f'Telegram: {e}. Codex may be blocking the internet: run this command again outside the sandbox, with the owner\'s approval')
+    LISTENER.write_text(me)    # the newest one listens; older ones stop
+    print('listening; messages will be posted into this chat', flush=True)
+    while all(map(alive, started_by)) and LISTENER.exists() and LISTENER.read_text() == me:
+        for p in DIR.glob('p-*.json'):
+            if p.stat().st_mtime < time.time() - 86400:
+                p.unlink(missing_ok=True)
+        bad = post_to_codex(path)
+        try:
+            if bad and not told:
+                say('Your message arrived, but I couldn\'t post it into the Codex chat. I\'ll keep trying.')
+            if bad:
+                print(f'not posted: {bad}', file=sys.stderr, flush=True)
+                time.sleep(10)
+            told = bool(bad)
+            if not poll(25):
+                time.sleep(1)
+        except TelegramError as e:
+            print(f'Telegram: {e}; trying again', file=sys.stderr)
+            time.sleep(10)
+
+
+def ask_for_codex(a):
+    """ask --after in Codex: post how it ended into the chat, since Codex doesn't notice when the command ends."""
+    path, out, code = codex(), io.StringIO(), 0
+    try:
+        with contextlib.redirect_stdout(out):
+            cmd_ask(a)
+    except SystemExit as e:
+        code = e.code
+    if code not in (0, 2):
+        sys.exit(code)
+    text = f'the answer to "{a.question}" is: {out.getvalue().strip()}' if not code else f'no answer came to "{a.question}", so it is closed'
+    save(DIR / f't-{int(time.time() * 1000):015d}.json', text)    # if it can't be posted now, the inbox still has it
+    bad = post_to_codex(path)
+    print(text if not bad else f'{text} (not posted: {bad})')
 
 
 def parents():
@@ -313,7 +390,7 @@ if __name__ == '__main__':
     x.add_argument('question'); x.add_argument('--options', nargs='+'); x.add_argument('--wait', type=float, default=120); x.add_argument('--after', type=float, default=0)
     args = ap.parse_args()
     try:
-        {'connect': cmd_connect, 'where': cmd_where, 'answered': cmd_answered, 'ask': cmd_ask, 'wait': lambda a: wait_for(a.id), 'inbox': cmd_inbox, 'file': cmd_file, 'send': lambda a: say(a.text) and print('sent'),
+        {'connect': cmd_connect, 'where': cmd_where, 'answered': cmd_answered, 'ask': lambda a: ask_for_codex(a) if a.after and CODEX_CHAT else cmd_ask(a), 'wait': lambda a: wait_for(a.id), 'inbox': cmd_inbox, 'file': cmd_file, 'send': lambda a: say(a.text) and print('sent'),
          'away': lambda a: set_away(a.state == 'on'), 'off': lambda a: connections.write('telegram', None)}[args.cmd](args)
     except TelegramError as e:
         sys.exit(f'Telegram: {e}')

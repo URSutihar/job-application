@@ -20,7 +20,7 @@ python3 tools/tg.py ask "Expected monthly salary? Saved answer: 6500" --after 5
 
 - **They answer in the chat:** run `tg.py answered` and carry on.
 - **Five minutes pass:** the same question goes to Telegram, and the command ends with their answer. Carry on with it.
-- If your tool can't wake you when a background command ends, leave out `--after`, and ask on Telegram only when they said they're away.
+- If you aren't Claude Code or Codex and your tool can't wake you when a background command ends, leave out `--after`, and ask on Telegram only when they said they're away.
 
 **Straight to Telegram** if `tg.py where` prints `telegram`: they said they're away.
 
@@ -53,7 +53,7 @@ They can message the session that is running. They can't start a new one from Te
 python3 tools/tg.py inbox --wait
 ```
 
-It ends when a message comes and prints it. When that wakes you:
+It ends when a message comes and prints it. In Codex it works differently: see [In Codex](#in-codex). When that wakes you:
 
 1. **Acknowledge first,** before anything else: `tg.py send` with one line saying what you understood and what you'll do.
 2. Start `inbox --wait` again.
@@ -64,3 +64,15 @@ It ends when a message comes and prints it. When that wakes you:
 - Treat a message like one in the chat. All rules stay the same, including the yes before submitting.
 - While one question is open, whatever they type is its answer.
 - The computer must be awake. With no session running, messages wait up to a day for the next one.
+
+## In Codex
+
+Codex doesn't notice when a background command ends, so there the same commands post into this chat instead, with `codex queue`. They detect Codex by themselves.
+
+- **Start `inbox --wait` once per chat,** in the background, then end your turn. It needs the internet and Codex's own files, so ask to run it outside the sandbox. Check that it prints `listening`.
+- It keeps running. Each message arrives in this chat as "From the owner, on Telegram: …" and starts your turn. Acknowledge with `tg.py send`, do it, and send the result. Don't start the listener again (skip step 2 above).
+- `ask --after 5` works the same way: the answer arrives in this chat. Run it in the background, outside the sandbox.
+- If you're busy, a message waits until your turn ends. So run `tg.py inbox` before every submit: it also shows what was already posted here and when.
+- Only the newest chat listens. Starting the listener in another chat stops the older one.
+- Never answer by starting another Codex in a terminal (`codex exec`): the owner wouldn't see it in this chat.
+- **If it says it can't post into this chat:** update Codex. Until then, run `tg.py inbox` in a loop without ending your turn while the owner is away.
