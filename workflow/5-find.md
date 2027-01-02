@@ -51,6 +51,8 @@ Some owners want a small share of openings from outside their preferences, in ev
 - The usual mix, or a different one this time? Show it with `find.py targets`.
 - Per company: their number if they gave one, otherwise every posting that matches. Say which; don't hold up the search for it.
 - **Don't spam one office.** At most 2 applications to the same office of a company (the same team, lab, department or hiring manager), 3 only in extreme cases. Count the ones already sent. A different office or project of that company has its own count. Keep the best fits.
+- **Company total.** Even across different offices or projects, allow 10 applications per company unless the owner specifies another number. Count prior submissions and the planned batch together. Ask before exceeding the owner's limit. Always respect a stricter employer cap. This limits applications, not discovery.
+- When verified, record consistent `--office` and `--project` labels on `find.py add` or `track.py add`. Different titles or job IDs alone do not prove different projects.
 
 ```bash
 python3 tools/find.py start --count 40 --per-company 2 --mix ai=60 quant=40

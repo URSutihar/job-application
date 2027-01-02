@@ -3,7 +3,7 @@
 
   python3 tools/track.py add --company "Acme" --role "Data Analyst Intern" [--job-id R123] [--url URL]
         [--found-via linkedin] [--kind internship] [--function data-analytics] [--location "Remote"]
-        [--deadline 2027-01-15] [--priority 1] [--portal workday] [--date 2026-12-10]
+        [--office "North Campus"] [--project "Forecasting"] [--deadline 2027-01-15] [--priority 1] [--portal workday] [--date 2026-12-10]
   python3 tools/track.py log <app-id|unique-fragment> <event-type> ["note"] [--date YYYY-MM-DD] [--with contact-id ...]
         [--channel email] [--next "what" --due YYYY-MM-DD]
   python3 tools/track.py contact --name "Sam Lee" --company "Acme" --kind recruiter [--title ...] [--linkedin URL]
@@ -110,7 +110,8 @@ def cmd_add(db, a):
     if any(x['id'] == aid for x in db['apps']):
         sys.exit(f'{aid} already exists')
     app = dict(id=aid, company=cid, role=a.role, team=None, job_id=a.job_id, application_ref=None, posting_url=a.url, posting_copy=None,
-               kind=a.kind, function=a.function, level=None, location=a.location, work_mode=None, period=None, duration=None,
+               kind=a.kind, function=a.function, level=None, location=a.location, office=a.office, project=a.project,
+               work_mode=None, period=None, duration=None,
                compensation=dict(stated=None, expected=None, currency=db['tax'].get('currency')), eligibility=None,
                found_via=a.found_via, found_date=d, found_note=None, deadline=a.deadline, priority=a.priority, interest=None, fit_notes=None,
                stage='interested', applied_date=None, portal=a.portal, portal_account=None,
@@ -319,6 +320,7 @@ if __name__ == '__main__':
     x = sp.add_parser('add')
     x.add_argument('--company', required=True); x.add_argument('--role', required=True); x.add_argument('--job-id'); x.add_argument('--url')
     x.add_argument('--found-via'); x.add_argument('--kind'); x.add_argument('--function'); x.add_argument('--location')
+    x.add_argument('--office'); x.add_argument('--project')
     x.add_argument('--deadline'); x.add_argument('--priority', type=int); x.add_argument('--portal'); x.add_argument('--date'); x.add_argument('--note')
     x = sp.add_parser('log')
     x.add_argument('app'); x.add_argument('type'); x.add_argument('note', nargs='?'); x.add_argument('--date'); x.add_argument('--channel')

@@ -5,13 +5,15 @@
   python3 tools/find.py start [--count 40] [--per-company 2] [--mix ai=60 quant=40 | --by-rank]
   python3 tools/find.py add --target ai --company "Acme" --role "ML Engineer" --url https://... --location Singapore --fit 4
         --why "..." [--must sponsors-pass=yes salary=unclear] [--job-id R1] [--kind full-time] [--function ...] [--level ...]
-        [--work-mode ...] [--deadline YYYY-MM-DD] [--posted YYYY-MM-DD]
+        [--work-mode ...] [--office ...] [--project ...] [--deadline YYYY-MM-DD] [--posted YYYY-MM-DD]
         [--explore india-us pay-high]   outside the owner's preferences on purpose, as listed under "explore" in search.yaml
         [--given LINK]   the link the owner handed over (a job board is fine); --url is still the company's own posting
   python3 tools/find.py visited --company "Acme" [--careers URL] [--website URL] [--industry ...] [--size startup] [--note "no graduate roles"]
   python3 tools/find.py site --company "Acme" [--login yes|no|have] [--apply-limit 2] [--apply-note "shared with Beta"] [--website URL]
+        [--owner-limit 12]   only after the owner agrees to change the default of 10 for this company
         [--hold "only one application allowed"]   keep this company's jobs for later: logins leaves them out. --hold "" ends it
   python3 tools/find.py logins [--top 10 | --jobs <id> ...] [--add]    which logins the saved jobs need; --add makes blank entries in portals.yaml
+  python3 tools/find.py overlap [id ...]              check for repeated applications before submitting, exit 2 for review
   python3 tools/find.py login --company "Acme" --account a@b.c    save a login; give the password on standard input, never as an argument
   python3 tools/find.py status                        what this search still needs, and whether it may stop
   python3 tools/find.py list [new|picked|skipped|closed]
@@ -24,6 +26,7 @@ Targets are in targets/*.yaml, shared rules in search.yaml, openings in openings
 This tool only keeps records. It never opens a website.
 """
 import argparse, pathlib, sys
+from collections import Counter
 from urllib.parse import urlsplit, parse_qsl
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -31,6 +34,7 @@ import track as T  # noqa: E402
 
 TARGETS, OPENINGS, SEARCHES = T.ROOT / 'targets', T.ROOT / 'openings', T.ROOT / 'searches'
 ANSWERS = ('yes', 'no', 'unclear')
+DEFAULT_COMPANY_LIMIT = 10
 # Application systems, by a word in their address. The first kind needs an account at each company, the second doesn't.
 ACCOUNT = {'myworkdayjobs', 'myworkdaysite', 'successfactors', 'sapsf', 'taleo', 'icims', 'avature'}
 OPEN = {'greenhouse', 'lever', 'ashbyhq', 'workable', 'smartrecruiters', 'recruitee', 'teamtailor', 'personio', 'breezy', 'bamboohr'}
@@ -188,8 +192,12 @@ def cmd_add(db, a):
     cid = T.slug(a.company)
     if cid in {T.slug(x) for x in db['search'].get('exclude_companies') or []}:
         sys.exit(f'{a.company} is on the owner\'s exclude list')
+    candidate = dict(id=None, company=cid, job_id=a.job_id, url=a.url, office=a.office, project=a.project)
     for o in db['openings']:
-        if key(o['url']) == key(a.url) or o['company'] == cid and (o.get('job_id') == a.job_id if a.job_id and o.get('job_id') else (T.slug(o['role']), o.get('location')) == (T.slug(a.role), a.location)):
+        same_role = (T.slug(o['role']), o.get('location')) == (T.slug(a.role), a.location)
+        duplicate = (str(o['job_id']) == str(a.job_id) if a.job_id and o.get('job_id')
+                     else same_role and overlap_reason(candidate, o))
+        if key(o['url']) == key(a.url) or o['company'] == cid and duplicate:
             sys.exit(f'already stored as {o["id"]} ({o["status"]})')
     for x in db['apps']:
         if x.get('posting_url') and key(x['posting_url']) == key(a.url) or x['company'] == cid and a.job_id and x.get('job_id') == a.job_id:
@@ -209,7 +217,7 @@ def cmd_add(db, a):
     while any(o['id'] == oid for o in db['openings']):
         oid, n = f'{base}-{n}', n + 1
     db['openings'].append(dict(id=oid, company=cid, role=a.role, target=a.target, url=a.url, job_id=a.job_id, location=a.location, kind=a.kind, function=a.function,
-                               level=a.level, work_mode=a.work_mode, posted=a.posted, deadline=a.deadline, fit=a.fit, why=a.why, must=got, explore=tags, status='new', reason=None,
+                               level=a.level, work_mode=a.work_mode, office=a.office, project=a.project, posted=a.posted, deadline=a.deadline, fit=a.fit, why=a.why, must=got, explore=tags, status='new', reason=None,
                                application=None, search=run['id'] if run else None, given=a.given, found=T.today(), last_seen=T.today()))
     save_company(db, cid)
     print(f'stored {oid}')
@@ -259,9 +267,12 @@ def cmd_visited(db, a):
 
 
 def cmd_site(db, a):
+    if any(n is not None and n < 1 for n in (a.apply_limit, a.owner_limit)):
+        sys.exit('application limits must be positive integers')
     cid = T.ensure_company(db, a.company)
     c = next(c for c in db['companies'] if c['id'] == cid)
-    c.update({k: v for k, v in dict(website=a.website, login=a.login, apply_limit=a.apply_limit, apply_note=a.apply_note, hold=a.hold).items() if v is not None})
+    c.update({k: v for k, v in dict(website=a.website, login=a.login, apply_limit=a.apply_limit, owner_limit=a.owner_limit,
+                                    apply_note=a.apply_note, hold=a.hold).items() if v is not None})
     T.save_registry('companies.yaml', 'companies', db['companies'], '# Companies you are tracking. Referenced by applications, contacts and openings.')
     print(f'{cid}: saved')
 
@@ -278,23 +289,110 @@ def login_state(db, c, site):
     return {'yes': 'need', 'no': 'none'}.get(c.get('login')) or ('need' if words & ACCOUNT else 'none' if words & OPEN else 'check')
 
 
+def company_limit(company):
+    """An owner's exception cannot raise an employer's own cap."""
+    owner = company.get('owner_limit')
+    if owner is None:
+        owner = DEFAULT_COMPANY_LIMIT
+    employer = company.get('apply_limit')
+    if type(owner) is not int or owner < 1 or (employer is not None and (type(employer) is not int or employer < 1)):
+        sys.exit(f'{company["id"]}: application limits must be positive integers')
+    if employer is not None and employer <= owner:
+        return employer, 'employer'
+    return owner, 'owner'
+
+
 def to_apply(db):
     """Every job not applied to yet, best fit first, then what the owner already picked, then the ones that need no new login."""
     firms, picked = {c['id']: c for c in db['companies']}, {o.get('application'): o for o in db['openings'] if o.get('application')}
     jobs = [dict(id=x['id'], company=x['company'], role=x['role'], url=x.get('posting_url'), fit=(picked.get(x['id']) or {}).get('fit'), picked=True)
-            for x in db['apps'] if x['stage'] in ('interested', 'preparing')]
+            for x in db['apps'] if x['stage'] in ('interested', 'preparing') and not x.get('applied_date')]
     jobs += [dict(id=o['id'], company=o['company'], role=o['role'], url=o['url'], fit=o.get('fit'), picked=False) for o in db['openings'] if o['status'] == 'new']
     for j in jobs:
         j['site'] = host(j['url'])
         j['login'] = login_state(db, firms[j['company']], j['site'])
     jobs.sort(key=lambda j: (-(j['fit'] or 0), not j['picked'], j['login'] in ('need', 'check'), j['company']))
-    room = {k: c['apply_limit'] - sum(x['company'] == k and bool(x.get('applied_date')) for x in db['apps']) for k, c in firms.items() if c.get('apply_limit')}
-    for j in jobs:    # the company's own limit leaves out its lower ones
-        j['held'] = bool(firms[j['company']].get('hold'))    # the owner wants to apply there later
-        j['over'] = j['held'] or room.get(j['company'], 1) < 1
-        if j['company'] in room and not j['held']:
-            room[j['company']] -= 1
+    sent = Counter(x['company'] for x in db['apps'] if x.get('applied_date'))
+    reserved = Counter()
+    for j in jobs:
+        cid = j['company']
+        limit, source = company_limit(firms[cid])
+        j['held'] = bool(firms[cid].get('hold'))
+        j['over'] = j['held'] or sent[cid] + reserved[cid] >= limit
+        if not j['over']:
+            reserved[cid] += 1
+        elif not j['held']:
+            action = 'ask the owner before raising it' if source == 'owner' else 'respect the employer limit'
+            j['reason'] = f'{source} limit {limit}, {sent[cid]} submitted, {reserved[cid]} queued. {action}'
     return jobs, firms
+
+
+def overlap_reason(a, b):
+    """Use confirmed office and project labels. A location may cover several sites."""
+    if a['company'] != b['company'] or a['id'] == b['id']:
+        return None
+    def label(row, key):
+        return ''.join(c for c in str(row.get(key) or '').casefold() if c.isalnum())
+    if a.get('job_id') and b.get('job_id') and str(a['job_id']) == str(b['job_id']):
+        return 'same job ID'
+    left, right = a.get('posting_url') or a.get('url'), b.get('posting_url') or b.get('url')
+    if left and right and key(left) == key(right):
+        return 'same posting'
+    same = []
+    for field in ('office', 'project'):
+        x, y = label(a, field), label(b, field)
+        if x and y and not {x, y} & {'unknown', 'unclear', 'na', 'tbd', 'unspecified'}:
+            if x != y:
+                return None
+            same.append(field)
+    return 'same ' + ' and '.join(same) if same else 'office or project unclear'
+
+
+def show_overlaps(db, jobs, focus=None):
+    """Compare each job with submissions and the stronger alternatives in this batch."""
+    rows = {o['id']: o for o in db['openings'] if o['status'] == 'new'}
+    rows.update({a['id']: a for a in db['apps']})
+    earlier = [(a, 'submitted') for a in db['apps'] if a.get('applied_date')]
+    matches = []
+    for job in jobs:
+        row = rows[job['id']]
+        conflicts = [(other, state, reason) for other, state in earlier if (reason := overlap_reason(row, other))]
+        if conflicts and (not focus or row['id'] in focus):
+            matches.append((row, conflicts))
+        earlier.append((row, 'earlier in queue'))
+    if matches:
+        print('\nREVIEW BEFORE SUBMITTING')
+        for row, conflicts in matches:
+            print(f'  {row["id"]} ({row.get("location") or "location unknown"})')
+            for other, state, reason in conflicts:
+                print(f'    {reason}: {other["id"]} ({other.get("location") or "location unknown"}, {state})')
+    return bool(matches)
+
+
+def show_limits(jobs, firms, focus=None):
+    blocked = {}
+    for j in jobs:
+        if j['over'] and (not focus or j['id'] in focus):
+            blocked.setdefault(j['company'], []).append(j)
+    if blocked:
+        print('\nON HOLD OR OVER LIMIT')
+        for cid, group in blocked.items():
+            c = firms[cid]
+            print(f'  {c.get("name") or cid}: {len(group)} left out. {c.get("hold") or group[0]["reason"]}')
+    return bool(blocked)
+
+
+def cmd_overlap(db, a):
+    jobs, firms = to_apply(db)
+    focus = set(a.ids)
+    missing = focus - {j['id'] for j in jobs}
+    if missing:
+        sys.exit('not waiting to be applied to: ' + ', '.join(sorted(missing)))
+    blocked = show_limits(jobs, firms, focus)
+    review = show_overlaps(db, [j for j in jobs if not j['over']], focus)
+    if blocked or review:
+        sys.exit(2)
+    print('No office or project overlap found. This does not authorise submission.')
 
 
 def cmd_logins(db, a):
@@ -303,7 +401,7 @@ def cmd_logins(db, a):
         wrong = set(a.jobs) - {j['id'] for j in jobs}
         if wrong:
             sys.exit(f'not waiting to be applied to: {", ".join(sorted(wrong))}')
-    can = [j for j in jobs if j['id'] in a.jobs] if a.jobs else [j for j in jobs if not j['over']]
+    can = [j for j in jobs if not j['over'] and (not a.jobs or j['id'] in a.jobs)]
     chosen = can[:a.top] if a.top else can
     new = lambda js: {(j['company'], j['site']) for j in js if j['login'] in ('need', 'check')}
     print(f'{len(chosen)} jobs at {len({j["company"] for j in chosen})} companies' + (f' (of {len(can)} that can be applied to)' if a.top else ''))
@@ -316,21 +414,18 @@ def cmd_logins(db, a):
             print(f'\n{title}: {len(mine)} sites, {sum(len(js) for _, js in mine)} jobs')
         for (_, cid, site), js in mine:
             c = firms[cid]
-            over = 0 if a.jobs else sum(j['over'] and j['company'] == cid and j['site'] == site for j in jobs)
             print(f'  {c["name"]}: {len(js)} job{"s" * (len(js) > 1)}, fit {", ".join(str(j["fit"] or "picked") for j in js)}  ({site})'
-                  + (f'  company limit {c["apply_limit"]}, {over} more left out' if over else '') + (f'  {c["apply_note"]}' if c.get('apply_note') else ''))
+                  + (f'  {c["apply_note"]}' if c.get('apply_note') else ''))
             if a.top or a.jobs:
                 for j in js:
                     print(f'      {j["id"]}: {j["role"]}')
-    held = {} if a.jobs else {k: sum(j['company'] == k for j in jobs) for k in dict.fromkeys(j['company'] for j in jobs if j['held'])}
-    if held:
-        print(f'\nFOR LATER: {len(held)} companies, {sum(held.values())} jobs, not counted above')
-        for k, n in held.items():
-            print(f'  {firms[k]["name"]}: {n} job{"s" * (n > 1)}  {firms[k]["hold"]}')
+    show_limits(jobs, firms, a.jobs)
     if not (a.top or a.jobs):
         print('\nNEW LOGINS FOR THE BEST')
         for n in sorted({n for n in (5, 10, 15, 20, 30, 50) if n < len(can)} | {len(can)}):
             print(f'  {n} jobs: {len(new(can[:n]))} logins')
+    if chosen:
+        show_overlaps(db, [j for j in jobs if not j['over']], {j['id'] for j in chosen})
     if a.add:
         add_entries(db, firms, sorted({(j['company'], j['site']) for j in chosen if j['login'] == 'need'}))
 
@@ -394,7 +489,8 @@ def cmd_pick(db, a):
         if any(x['company'] == o['company'] and x['id'].endswith('_' + T.slug(role)) and x['found_date'] == T.today() for x in db['apps']):
             role = f'{role} {o.get("job_id") or o.get("location") or len(db["apps"])}'  # same title twice at one company
         via = T.job_board(db, o.get('given'))  # the job board the owner's link came from, if any
-        ns = argparse.Namespace(company=name, role=role, job_id=o.get('job_id'), url=o['url'], found_via=via if via in db['tax']['found_via'] else 'other' if via else 'company-site', kind=o.get('kind'), function=o.get('function'),
+        ns = argparse.Namespace(company=name, role=role, job_id=o.get('job_id'), url=o['url'], office=o.get('office'), project=o.get('project'),
+                                found_via=via if via in db['tax']['found_via'] else 'other' if via else 'company-site', kind=o.get('kind'), function=o.get('function'),
                                 location=o.get('location'), deadline=o.get('deadline'), priority=None, portal=None, date=None, note=f'From search {o["search"]}' if o.get('search') else f'Link from the owner: {o.get("given")}')
         T.cmd_add(db, ns)
         db['apps'] = T.load()['apps']
@@ -455,6 +551,9 @@ def check(db):
             warn.append(f'{w}: deadline has passed; close it')
     used = {o['company'] for o in db['openings'] if o['status'] in ('new', 'picked')} | {a['company'] for a in db['apps']}
     for c in db['companies']:
+        for field in ('apply_limit', 'owner_limit'):
+            if c.get(field) is not None and (type(c[field]) is not int or c[field] < 1):
+                err.append(f'companies.yaml {c["id"]}: {field} must be a positive integer')
         if c['id'] in used and not c.get('website'):
             warn.append(f'companies.yaml {c["id"]}: no website, so the dashboard may show no logo; add it with find.py site --company "{c["name"]}" --website URL')
     return err, warn
@@ -474,18 +573,20 @@ if __name__ == '__main__':
     for n in ('--company', '--role', '--url', '--location', '--why'):
         x.add_argument(n, required=True)
     x.add_argument('--fit', type=int, choices=range(1, 6), required=True); x.add_argument('--must', nargs='*'); x.add_argument('--explore', nargs='+')
-    for n in ('--job-id', '--kind', '--function', '--level', '--work-mode', '--deadline', '--posted'):
+    for n in ('--job-id', '--kind', '--function', '--level', '--work-mode', '--office', '--project', '--deadline', '--posted'):
         x.add_argument(n)
     x = sp.add_parser('visited')
     x.add_argument('--company', required=True)
     for n in ('--careers', '--website', '--industry', '--size', '--note'):
         x.add_argument(n)
     x = sp.add_parser('site'); x.add_argument('--company', required=True); x.add_argument('--website')
+    x.add_argument('--owner-limit', type=int)
     x.add_argument('--login', choices=('yes', 'no', 'have')); x.add_argument('--apply-limit', type=int); x.add_argument('--apply-note'); x.add_argument('--hold')
     x = sp.add_parser('login'); x.add_argument('--company', required=True); x.add_argument('--account', required=True)
     x = sp.add_parser('logins'); x.add_argument('--top', type=int); x.add_argument('--jobs', nargs='+'); x.add_argument('--add', action='store_true')
     sp.add_parser('list').add_argument('status', nargs='?', choices=('new', 'picked', 'skipped', 'closed'))
     sp.add_parser('pick').add_argument('ids', nargs='+')
+    sp.add_parser('overlap').add_argument('ids', nargs='*')
     x = sp.add_parser('skip'); x.add_argument('id'); x.add_argument('reason')
     sp.add_parser('close').add_argument('id')
     args = ap.parse_args()
@@ -493,7 +594,7 @@ if __name__ == '__main__':
         if getattr(args, k, None) and not T.DAY.match(getattr(args, k)):
             sys.exit(f'--{k} must be YYYY-MM-DD')
     {'targets': cmd_targets, 'start': cmd_start, 'add': cmd_add, 'visited': cmd_visited, 'site': cmd_site, 'logins': cmd_logins, 'login': cmd_login, 'status': cmd_status, 'list': cmd_list, 'pick': cmd_pick,
-     'skip': cmd_mark, 'close': cmd_mark, 'stop': cmd_stop}[args.cmd](load(), args)
+     'skip': cmd_mark, 'close': cmd_mark, 'stop': cmd_stop, 'overlap': cmd_overlap}[args.cmd](load(), args)
     if args.cmd in ('start', 'add', 'site', 'pick', 'skip', 'close', 'stop'):
         import sync  # the dashboard, if connected
         sync.auto()

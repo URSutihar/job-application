@@ -49,6 +49,14 @@ tracker/
 | Next step | `next_action` (what, when). `board` lists them by due date, and `check` warns when one is overdue |
 | Extras | tags, notes, evidence (email subjects or file paths) |
 
+## Checking for repeated applications
+
+Both `find.py add` and `track.py add` accept `--office` and `--project`. Use consistent labels from the posting, such as `--office "North Campus" --project "Forecasting"`. Leave unknown values blank. For an existing application, set `office` and `project` in its YAML. For an unpicked opening, set them on the opening. Picking copies both fields.
+
+The queue reserves remaining places by fit after counting every application with an applied date, including referrals and later rejections. The default is 10 per company across all offices and projects. See [application limits](../workflow/7-apply.md#2-prepare) for owner exceptions and employer caps. Jobs over the limit remain saved. Naming one explicitly does not bypass the limit.
+
+`find.py logins` flags possible overlaps without changing the login counts. Run `python3 tools/find.py overlap` for the queue or `python3 tools/find.py overlap <id>` for one role. Exit 2 means review the listed matches. The check compares prior submissions and higher-ranked pending choices at the same employer. A confirmed difference in either field clears the overlap unless the posting URL or job ID matches. Location text alone can describe several offices. A clear result does not grant permission to submit.
+
 ## Everyday use
 
 ```bash
