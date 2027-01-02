@@ -47,7 +47,7 @@ Your first reply when the owner says to apply. Nothing is prepared or filled in 
 **They named the jobs** ("apply to this one"): skip the question and ask only for the logins those jobs are missing (`--jobs`). If none is missing, go straight on.
 
 ### 2. Prepare
-- Run `find.py overlap <application-id>` to check the [office and company limits](5-find.md#1-ask-in-one-go). Compare any matches with the postings. Leave uncertain overlaps for review. At the owner's company limit, ask whether to keep it or raise it to a specific total. Only after approval, record the new total with `find.py site --company "Acme" --owner-limit 12`. Keep the employer's own `--apply-limit` separate.
+- Check the [limit per office](5-find.md#1-ask-in-one-go) against what was already sent to that company. Over it: leave the job and tell the owner.
 - Open the job and check that it is still open. Use the referral link if there is one, so the referral stays attached.
 - **First time:** copy `tracker/templates/portals.yaml` to `tracker/portals.yaml`. Fill `application-answers.md` from `resume-db`, and ask the owner to confirm it.
 - Read both answer files and the tips for that portal system. If the company has no `portal-form.md` yet, copy `tracker/templates/portal-form.md`.
@@ -81,7 +81,7 @@ Your first reply when the owner says to apply. Nothing is prepared or filled in 
 ### 6. Review and submit
 - Read the whole Review page against the saved answers.
 - Tell the owner the role, the resume file, the salary given, and anything new or unusual. Ask for their yes, here or [on Telegram](11-telegram.md).
-- Recheck `find.py overlap <application-id>` immediately before submitting, including during batches. Respect holds and limits. Submit, and check for the portal's confirmation.
+- Submit, and check for the portal's confirmation.
 
 ### 7. Record
 - `track.py log <id> applied`, then fill in the portal, login email, confirmation number, resume profile, exact file sent and salary given.
