@@ -32,8 +32,10 @@ Give it a 10 minute limit. Exit 3 means no answer yet: run the `wait` command it
 
 **No answer at all** (exit 2, after two hours): save the work, log a `prepared` event, and stop.
 
+**Several applications while they're away:** don't wait for each answer. Ask with `--keep --wait 1440` in the background, naming the company and role. After 5 minutes, save that form as a draft, log a `prepared` event, and go on with the next job. A late answer still wakes you with its question: finish that job then. After three messages in a row without a reply, send nothing more until they write again; keep working on what needs no answer.
+
 - Ask everything in one message. Include what they need to decide, since they can't see the screen.
-- Save answers as usual ([7-apply](7-apply.md#4-ask-about-gaps)).
+- Save answers as usual ([7-apply](7-apply.md#5-ask-about-gaps)).
 - When they say they're leaving or back: `tg.py away on` or `off`. They can also send `/away` and `/back`.
 - To tell them something that needs no answer: `tg.py send "..."`.
 
@@ -63,6 +65,7 @@ It ends when a message comes and prints it. In Codex it works differently: see [
 - Before every submit, or if your tool can't wake you when a command ends, run `tg.py inbox` to check for messages.
 - Treat a message like one in the chat. All rules stay the same, including the yes before submitting.
 - While one question is open, whatever they type is its answer.
+- With several open, they reply to the message they mean. A reply to any other message arrives as `(replying to: "…") their text`.
 - The computer must be awake. With no session running, messages wait up to a day for the next one.
 
 ## In Codex

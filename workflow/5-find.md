@@ -8,7 +8,7 @@ Starts when the owner asks for openings or hands over a link. Commands run from 
 2. **Read pages as a person would,** in the browser window or with a web reading tool. No scrapers, scripts or direct requests to a portal's data.
 3. **Open every posting before storing it.** Never store one from a search snippet or from memory.
 4. **Don't stop early.** Keep going until the search has the total the owner asked for, or 28 in total if they gave none. Stop sooner only if the owner says so.
-5. **Don't pad.** Never store a posting that breaks a must, or raise a fit score, to reach the number.
+5. **Don't pad.** Never store a posting that breaks a must (unless it's [exploration](#exploration)), or raise a fit score, to reach the number.
 6. **Finding isn't applying.** Openings stay in `openings/` until the owner picks them.
 
 ## When the owner hands you a link
@@ -31,7 +31,18 @@ Any link is fine, including LinkedIn and other job boards. Open that one posting
 - **The mix:** each target has a `share` (percent) and a `rank`. A search is split by share or by rank, and the owner can give a different mix for one search.
 - **Musts** (`search.yaml`, plus any in the target): hard rules. Everything else is a preference and only changes the fit score.
 
-**First time:** ask for their musts (work permit, start date, location, lowest pay) and write them in `search.yaml`. Then draft one to three targets from `resume-db` and what they say they want, and get their yes.
+### Exploration
+
+Some owners want a small share of openings from outside their preferences, in every area: kind of job, country, pay and so on. Each one is listed under `explore` in `search.yaml` with its share, what it means, and the musts it may break.
+
+- `find.py status` says how many of each this search needs. Shares add up over searches, so a small search may need none.
+- Look for these early, not at the end. One opening can count for several: `--explore india-us pay-high`.
+- If it's a kind of job outside every target, leave out `--target`.
+- Answer the musts honestly, with `no` where it fails. For a job abroad, read the work pass must as "the owner could get the right to work there".
+- A fit of 2 is fine here. Say in `why` what makes it worth a look, and point these out when you show the list.
+- A search with `--mix` doesn't explore: the owner asked for something specific.
+
+**First time:** ask for their musts (work permit, start date, location, lowest pay) and write them in `search.yaml`. Ask if they want to explore outside their preferences, and how much. Then draft one to three targets from `resume-db` and what they say they want, and get their yes.
 
 ## Steps
 
@@ -66,6 +77,8 @@ python3 tools/find.py add --target ai --company "Acme" --role "ML Engineer" --ur
 python3 tools/find.py visited --company "Acme" --careers https://... --industry software --size startup --note "no graduate roles"
 ```
 
+- Save whether applying there needs an account, when you can see it: `find.py site --company "Acme" --login yes` (or `no`), with `--apply-limit 2` if the company caps applications. Workday, Greenhouse and similar systems are known already. [Applying](7-apply.md#1-logins-first) starts from this.
+
 The tool refuses job boards, failed musts, duplicates, roles already in the tracker, and more than the owner's number per company.
 
 ### 4. If a target runs dry
@@ -73,6 +86,6 @@ Widen the company list first: smaller companies, nearby sectors, other job title
 
 ### 5. Show the list
 - Run `find.py stop` once it says ENOUGH, then `find.py list new`: best fit first, with close deadlines and anything `unclear` pointed out.
-- The owner picks: `find.py pick <id>` creates the application. Then follow [6-tailor](6-tailor.md) and [7-apply](7-apply.md).
+- The owner picks, or says to apply: follow [7-apply](7-apply.md), which starts with the logins. `find.py pick <id>` creates the application.
 - They say no: `find.py skip <id> "reason"`. If the same reason comes up again, suggest changing the target.
 - Before tailoring, open the posting again. If it's gone: `find.py close <id>`.

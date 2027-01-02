@@ -9,4 +9,11 @@ mix_by: share           # share = use each target's percentage | rank = more for
 #   salary: At least 3,000 a month, if pay is stated
 must: {}
 
+# Openings outside the owner's preferences, on purpose, if they want some. One opening can count for several. For example:
+#   other-jobs: {share: 5, no_target: true, what: 'Outside every target but uses their skills'}
+#   other-countries: {share: 5, allows: [work-permit], what: 'Based abroad'}
+#   pay-low: {share: 5, allows: [salary], what: 'States less than they want'}
+# share = percent of all openings found | allows = musts it may break | no_target = a kind of job outside every target
+explore: {}
+
 exclude_companies: []   # never search these

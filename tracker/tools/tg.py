@@ -7,6 +7,7 @@
   python3 tools/tg.py ask "question" [--options Submit Hold] [--wait 120] [--after 5]
                                               prints the answer. The question stays open for --wait minutes.
                                               --after 5: you also asked in the chat; send it to Telegram only if 5 minutes pass. Run in the background
+                                              --keep: stays open for all of --wait, so they can answer late while you work on something else. Run in the background
   python3 tools/tg.py answered                the owner answered in the chat: cancels what is waiting
   python3 tools/tg.py wait <id>               keep waiting for a question that is still open
   python3 tools/tg.py send "text"             a message that needs no answer
@@ -15,7 +16,7 @@
                                               In Codex it keeps running and posts each message into the chat that started it, because Codex doesn't notice when a command ends
   python3 tools/tg.py off                     forget the bot
 
-ask and wait return after 9 minutes at most, so give the command a 10 minute limit (with --after they run until it is over). Exit 3: no answer yet, run wait. Exit 2: the question closed
+ask and wait return after 9 minutes at most, so give the command a 10 minute limit (with --after or --keep they run until it is over). Exit 3: no answer yet, run wait. Exit 2: the question closed
 without an answer. Exit 4: answered in the chat. With --options only one of those answers counts.
 Only the linked Telegram account is listened to; anyone else is ignored.
 """
@@ -141,9 +142,16 @@ def handle(u):
                 if not text:
                     return say('Please tap one of the buttons under the question.')
             return answer(p, q, text)
+        text = f'(replying to: "{quoted(msg)}") {text}'
     elif len(waiting) > 1 and not text.startswith('/'):
         return say('I have more than one question open. Reply to the one you mean.')
     save(DIR / f't-{u["update_id"]:015d}.json', text)
+
+
+def quoted(msg):
+    """The start of the message the owner replied to, or the part of it they selected."""
+    old = msg['reply_to_message']
+    return ' '.join(((msg.get('quote') or {}).get('text') or old.get('text') or old.get('caption') or 'a file').split())[:300]
 
 
 def answer(path, q, text):
@@ -173,7 +181,7 @@ def cmd_ask(a):
     mid = say(a.question, **markup)['message_id']
     save(DIR / f'q-{mid}.json', dict(message=mid, options=opts, until=time.time() + a.wait * 60, answer=None))
     print(f'asked; id {mid}', file=sys.stderr, flush=True)
-    wait_for(mid, began, hold=not a.after)
+    wait_for(mid, began, hold=not (a.after or a.keep), quiet=a.keep, label=a.question if a.keep else None)
 
 
 def stop_if_answered(began, mid=None):
@@ -191,20 +199,21 @@ def cmd_answered(a):
     ANSWERED.touch()
 
 
-def wait_for(mid, began=None, hold=True):
+def wait_for(mid, began=None, hold=True, quiet=False, label=None):
     path, began = DIR / f'q-{mid}.json', began or time.time()
     limit = time.time() + HOLD_MINUTES * 60 if hold else float('inf')
     while path.exists():
         q = json.loads(path.read_text(encoding='utf-8'))
         if q.get('answer') is not None:
             path.unlink()
-            return print(q['answer'])
+            return print(f'Question: {label}\nAnswer: {q["answer"]}' if label else q['answer'])
         stop_if_answered(began, mid)
         now = time.time()
         if now >= q['until']:
             path.unlink(missing_ok=True)
-            with contextlib.suppress(TelegramError):
-                say('No answer came, so that question is closed and I stopped there.', reply_parameters=dict(message_id=mid, allow_sending_without_reply=True))
+            if not quiet:
+                with contextlib.suppress(TelegramError):
+                    say('No answer came, so that question is closed and I stopped there.', reply_parameters=dict(message_id=mid, allow_sending_without_reply=True))
             break
         if now >= limit:
             print(f'no answer yet; run: python3 tools/tg.py wait {mid}', file=sys.stderr)
@@ -427,7 +436,7 @@ if __name__ == '__main__':
     x = sp.add_parser('file')
     x.add_argument('path'); x.add_argument('text', nargs='?', default='')
     x = sp.add_parser('ask')
-    x.add_argument('question'); x.add_argument('--options', nargs='+'); x.add_argument('--wait', type=float, default=120); x.add_argument('--after', type=float, default=0)
+    x.add_argument('question'); x.add_argument('--options', nargs='+'); x.add_argument('--wait', type=float, default=120); x.add_argument('--after', type=float, default=0); x.add_argument('--keep', action='store_true')
     args = ap.parse_args()
     try:
         {'connect': cmd_connect, 'where': cmd_where, 'answered': cmd_answered, 'ask': lambda a: ask_for_codex(a) if a.after and CODEX_CHAT else cmd_ask(a), 'wait': lambda a: wait_for(a.id), 'inbox': cmd_inbox, 'hook': cmd_hook, 'file': cmd_file, 'send': lambda a: say(a.text) and print('sent'),

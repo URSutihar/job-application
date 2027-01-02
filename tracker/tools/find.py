@@ -6,8 +6,13 @@
   python3 tools/find.py add --target ai --company "Acme" --role "ML Engineer" --url https://... --location Singapore --fit 4
         --why "..." [--must sponsors-pass=yes salary=unclear] [--job-id R1] [--kind full-time] [--function ...] [--level ...]
         [--work-mode ...] [--deadline YYYY-MM-DD] [--posted YYYY-MM-DD]
+        [--explore india-us pay-high]   outside the owner's preferences on purpose, as listed under "explore" in search.yaml
         [--given LINK]   the link the owner handed over (a job board is fine); --url is still the company's own posting
   python3 tools/find.py visited --company "Acme" [--careers URL] [--website URL] [--industry ...] [--size startup] [--note "no graduate roles"]
+  python3 tools/find.py site --company "Acme" [--login yes|no|have] [--apply-limit 2] [--apply-note "shared with Beta"] [--website URL]
+        [--hold "only one application allowed"]   keep this company's jobs for later: logins leaves them out. --hold "" ends it
+  python3 tools/find.py logins [--top 10 | --jobs <id> ...] [--add]    which logins the saved jobs need; --add makes blank entries in portals.yaml
+  python3 tools/find.py login --company "Acme" --account a@b.c    save a login; give the password on standard input, never as an argument
   python3 tools/find.py status                        what this search still needs, and whether it may stop
   python3 tools/find.py list [new|picked|skipped|closed]
   python3 tools/find.py pick <opening-id> [...]       the owner wants to apply: creates the application
@@ -26,6 +31,9 @@ import track as T  # noqa: E402
 
 TARGETS, OPENINGS, SEARCHES = T.ROOT / 'targets', T.ROOT / 'openings', T.ROOT / 'searches'
 ANSWERS = ('yes', 'no', 'unclear')
+# Application systems, by a word in their address. The first kind needs an account at each company, the second doesn't.
+ACCOUNT = {'myworkdayjobs', 'myworkdaysite', 'successfactors', 'sapsf', 'taleo', 'icims', 'avature'}
+OPEN = {'greenhouse', 'lever', 'ashbyhq', 'workable', 'smartrecruiters', 'recruitee', 'teamtailor', 'personio', 'breezy', 'bamboohr'}
 NOISE = {'source', 'src', 'ref', 'shared_id', 'gh_src', 'lever-source'}
 
 
@@ -52,6 +60,20 @@ def quotas(weights, count):
     for k in sorted(exact, key=lambda k: out[k] - exact[k])[:count - sum(out.values())]:
         out[k] += 1
     return out
+
+
+def explore_due(db, count):
+    """How many openings of each exploration kind this search needs. Counted over every search that explored,
+    so that a 2% share is still met when each search is small."""
+    runs = {s['id'] for s in db['searches'] if s.get('explore') is not None}
+    past = [o for o in db['openings'] if o.get('search') in runs and o['status'] != 'closed']
+    return {k: max(0, int((len(past) + count) * x['share'] / 100 + 0.5) - sum(k in (o.get('explore') or []) for o in past))
+            for k, x in (db['search'].get('explore') or {}).items()}
+
+
+def explore_left(db, run):
+    mine = counted(db, run)
+    return {k: max(0, n - sum(k in (o.get('explore') or []) for o in mine)) for k, n in (run.get('explore') or {}).items()}
 
 
 def rank_weights(targets):
@@ -117,11 +139,14 @@ def cmd_start(db, a):
     count = a.count or db['search'].get('count') or 28
     if count < 1 or a.per_company is not None and a.per_company < 1:
         sys.exit('--count and --per-company must be at least 1')
+    # naming a mix means the owner asked for those jobs only, so nothing is explored
+    explore = None if a.mix or not db['search'].get('explore') else explore_due(db, count)
+    other = min(count, sum(n for k, n in (explore or {}).items() if db['search']['explore'][k].get('no_target')))
     SEARCHES.mkdir(exist_ok=True)
     n = 1
     while (SEARCHES / f'{T.today()}-{n}.yaml').exists():
         n += 1
-    s = dict(id=f'{T.today()}-{n}', status='open', count=count, per_company=a.per_company, quotas=quotas({k: v for k, v in w.items() if v}, count), ended=None,
+    s = dict(id=f'{T.today()}-{n}', status='open', count=count, per_company=a.per_company, quotas=quotas({k: v for k, v in w.items() if v}, count - other), explore=explore, ended=None,
              _file=SEARCHES / f'{T.today()}-{n}.yaml')
     save_search(s)
     db['searches'].append(s)
@@ -131,7 +156,13 @@ def cmd_start(db, a):
 def cmd_add(db, a):
     run = None if a.given else current(db) or sys.exit('no open search: run start first')
     t = next((t for t in db['targets'] if t['id'] == a.target), None)
-    if run and a.target not in run['quotas'] or a.target and not t:
+    rules, tags = db['search'].get('explore') or {}, a.explore or []
+    if [k for k in tags if k not in rules] or tags and run and run.get('explore') is None:
+        sys.exit(f'--explore must be one of: {", ".join(rules)}; a search started with --mix doesn\'t explore')
+    free = any(rules[k].get('no_target') for k in tags)    # a kind of job outside every target
+    if free and a.target:
+        sys.exit('leave out --target: this kind of job is outside every target')
+    if run and not free and a.target not in run['quotas'] or a.target and not t:
         sys.exit(f'target must be one of: {", ".join(run["quotas"] if run else [t["id"] for t in db["targets"]])}')
     if not a.url.startswith('https://') and not a.url.startswith('http://'):
         sys.exit('--url must be the full address of the posting')
@@ -147,8 +178,13 @@ def cmd_add(db, a):
     missing = [k for k in need if k not in got]
     if bad or missing:
         sys.exit('answer every must with yes, no or unclear. ' + (f'Missing: {", ".join(missing)}. ' if missing else '') + (f'Wrong: {", ".join(bad)}' if bad else ''))
-    if 'no' in got.values() and run:  # a posting the owner handed over is their call; list shows what it fails
-        sys.exit('not stored: it fails ' + ', '.join(need[k] for k, v in got.items() if v == 'no'))
+    allowed = {m for k in tags for m in rules[k].get('allows') or []}
+    fails = [k for k, v in got.items() if v == 'no' and k not in allowed]
+    if fails and run:  # a posting the owner handed over is their call; list shows what it fails
+        sys.exit('not stored: it fails ' + ', '.join(need[k] for k in fails))
+    full = [k for k in tags if run and not explore_left(db, run)[k] and (rules[k].get('allows') or rules[k].get('no_target'))]
+    if full:
+        sys.exit(f'enough explored for {", ".join(full)} in this search')
     cid = T.slug(a.company)
     if cid in {T.slug(x) for x in db['search'].get('exclude_companies') or []}:
         sys.exit(f'{a.company} is on the owner\'s exclude list')
@@ -165,7 +201,7 @@ def cmd_add(db, a):
     if run and not here:  # a company that was started may be finished, even past the number
         if len(mine) >= run['count']:
             sys.exit(f'this search has its {run["count"]}: run stop and show the owner the list')
-        if not left(db, run)[a.target]:
+        if not free and not left(db, run)[a.target]:
             sys.exit(f'{a.target} is full ({run["quotas"][a.target]}); look for: ' + ', '.join(k for k, v in left(db, run).items() if v))
     T.ensure_company(db, a.company)
     oid = base = f'{cid}_{T.slug(a.job_id or a.role)}'
@@ -173,7 +209,7 @@ def cmd_add(db, a):
     while any(o['id'] == oid for o in db['openings']):
         oid, n = f'{base}-{n}', n + 1
     db['openings'].append(dict(id=oid, company=cid, role=a.role, target=a.target, url=a.url, job_id=a.job_id, location=a.location, kind=a.kind, function=a.function,
-                               level=a.level, work_mode=a.work_mode, posted=a.posted, deadline=a.deadline, fit=a.fit, why=a.why, must=got, status='new', reason=None,
+                               level=a.level, work_mode=a.work_mode, posted=a.posted, deadline=a.deadline, fit=a.fit, why=a.why, must=got, explore=tags, status='new', reason=None,
                                application=None, search=run['id'] if run else None, given=a.given, found=T.today(), last_seen=T.today()))
     save_company(db, cid)
     print(f'stored {oid}')
@@ -194,6 +230,9 @@ def cmd_status(db, a):
     print(f'search {run["id"]}: {n} of {run["count"]} found; per company: {"at most " + str(run["per_company"]) if run.get("per_company") else "every match"}')
     for k, v in left(db, run).items():
         print(f'  {k}: {sum(o["target"] == k for o in counted(db, run))} of {run["quotas"][k]}')
+    for k, v in explore_left(db, run).items():
+        if run['explore'][k]:
+            print(f'  explore {k}: {run["explore"][k] - v} of {run["explore"][k]}  ({db["search"]["explore"].get(k, {}).get("what")})')
     if n >= run['count']:
         print('ENOUGH: store any other matches at the company you are on, then run stop and show the owner the list')
     else:
@@ -219,12 +258,129 @@ def cmd_visited(db, a):
     print(f'{cid}: careers page checked {T.today()}')
 
 
+def cmd_site(db, a):
+    cid = T.ensure_company(db, a.company)
+    c = next(c for c in db['companies'] if c['id'] == cid)
+    c.update({k: v for k, v in dict(website=a.website, login=a.login, apply_limit=a.apply_limit, apply_note=a.apply_note, hold=a.hold).items() if v is not None})
+    T.save_registry('companies.yaml', 'companies', db['companies'], '# Companies you are tracking. Referenced by applications, contacts and openings.')
+    print(f'{cid}: saved')
+
+
+def host(url):
+    return (urlsplit(str(url or '')).hostname or '').lower().removeprefix('www.')
+
+
+def login_state(db, c, site):
+    """saved, need, none, or check when nobody has looked yet."""
+    if c.get('login') == 'have' or any(p.get('account') and host(p.get('url')) == site for p in db['portals']):
+        return 'saved'
+    words = set(site.split('.'))
+    return {'yes': 'need', 'no': 'none'}.get(c.get('login')) or ('need' if words & ACCOUNT else 'none' if words & OPEN else 'check')
+
+
+def to_apply(db):
+    """Every job not applied to yet, best fit first, then what the owner already picked, then the ones that need no new login."""
+    firms, picked = {c['id']: c for c in db['companies']}, {o.get('application'): o for o in db['openings'] if o.get('application')}
+    jobs = [dict(id=x['id'], company=x['company'], role=x['role'], url=x.get('posting_url'), fit=(picked.get(x['id']) or {}).get('fit'), picked=True)
+            for x in db['apps'] if x['stage'] in ('interested', 'preparing')]
+    jobs += [dict(id=o['id'], company=o['company'], role=o['role'], url=o['url'], fit=o.get('fit'), picked=False) for o in db['openings'] if o['status'] == 'new']
+    for j in jobs:
+        j['site'] = host(j['url'])
+        j['login'] = login_state(db, firms[j['company']], j['site'])
+    jobs.sort(key=lambda j: (-(j['fit'] or 0), not j['picked'], j['login'] in ('need', 'check'), j['company']))
+    room = {k: c['apply_limit'] - sum(x['company'] == k and bool(x.get('applied_date')) for x in db['apps']) for k, c in firms.items() if c.get('apply_limit')}
+    for j in jobs:    # the company's own limit leaves out its lower ones
+        j['held'] = bool(firms[j['company']].get('hold'))    # the owner wants to apply there later
+        j['over'] = j['held'] or room.get(j['company'], 1) < 1
+        if j['company'] in room and not j['held']:
+            room[j['company']] -= 1
+    return jobs, firms
+
+
+def cmd_logins(db, a):
+    jobs, firms = to_apply(db)
+    if a.jobs:
+        wrong = set(a.jobs) - {j['id'] for j in jobs}
+        if wrong:
+            sys.exit(f'not waiting to be applied to: {", ".join(sorted(wrong))}')
+    can = [j for j in jobs if j['id'] in a.jobs] if a.jobs else [j for j in jobs if not j['over']]
+    chosen = can[:a.top] if a.top else can
+    new = lambda js: {(j['company'], j['site']) for j in js if j['login'] in ('need', 'check')}
+    print(f'{len(chosen)} jobs at {len({j["company"] for j in chosen})} companies' + (f' (of {len(can)} that can be applied to)' if a.top else ''))
+    groups = {}
+    for j in chosen:
+        groups.setdefault((j['login'], j['company'], j['site']), []).append(j)
+    for state, title in (('need', 'LOGIN NEEDED'), ('check', 'NOT CHECKED YET, MAY NEED A LOGIN'), ('saved', 'LOGIN READY'), ('none', 'NO LOGIN NEEDED')):
+        mine = sorted((g for g in groups.items() if g[0][0] == state), key=lambda g: -len(g[1]))
+        if mine:
+            print(f'\n{title}: {len(mine)} sites, {sum(len(js) for _, js in mine)} jobs')
+        for (_, cid, site), js in mine:
+            c = firms[cid]
+            over = 0 if a.jobs else sum(j['over'] and j['company'] == cid and j['site'] == site for j in jobs)
+            print(f'  {c["name"]}: {len(js)} job{"s" * (len(js) > 1)}, fit {", ".join(str(j["fit"] or "picked") for j in js)}  ({site})'
+                  + (f'  company limit {c["apply_limit"]}, {over} more left out' if over else '') + (f'  {c["apply_note"]}' if c.get('apply_note') else ''))
+            if a.top or a.jobs:
+                for j in js:
+                    print(f'      {j["id"]}: {j["role"]}')
+    held = {} if a.jobs else {k: sum(j['company'] == k for j in jobs) for k in dict.fromkeys(j['company'] for j in jobs if j['held'])}
+    if held:
+        print(f'\nFOR LATER: {len(held)} companies, {sum(held.values())} jobs, not counted above')
+        for k, n in held.items():
+            print(f'  {firms[k]["name"]}: {n} job{"s" * (n > 1)}  {firms[k]["hold"]}')
+    if not (a.top or a.jobs):
+        print('\nNEW LOGINS FOR THE BEST')
+        for n in sorted({n for n in (5, 10, 15, 20, 30, 50) if n < len(can)} | {len(can)}):
+            print(f'  {n} jobs: {len(new(can[:n]))} logins')
+    if a.add:
+        add_entries(db, firms, sorted({(j['company'], j['site']) for j in chosen if j['login'] == 'need'}))
+
+
+def add_entries(db, firms, sites):
+    """Blank entries for the owner to fill in. Only adds lines, and never prints what is in the file."""
+    import yaml
+    path = T.ROOT / 'portals.yaml'
+    text = (path if path.exists() else T.ROOT / 'templates' / 'portals.yaml').read_text(encoding='utf-8').rstrip() + '\n'
+    ids = {p['id'] for p in db['portals']}
+    have = {host(p.get('url')) for p in db['portals']}
+    fresh = [dict(id=f'{cid}-careers', name=f'{firms[cid]["name"]} careers', url=f'https://{site}', account=None, password=None) for cid, site in sites if site not in have and f'{cid}-careers' not in ids]
+    if fresh:
+        new = text + yaml.safe_dump(fresh, sort_keys=False, allow_unicode=True)
+        if len((yaml.safe_load(new) or {}).get('portals') or []) != len((yaml.safe_load(text) or {}).get('portals') or []) + len(fresh):
+            sys.exit('portals.yaml has another layout: ask the owner to add the entries')
+        path.write_text(new, encoding='utf-8')
+    print(f'\nportals.yaml: {len(fresh)} blank entries added' + (f': {", ".join(p["name"] for p in fresh)}' if fresh else ''))
+
+
+def cmd_login(db, a):
+    """Saves one login in portals.yaml and prints nothing of it. Only that entry's two lines change."""
+    import json, re
+    cid = T.slug(a.company)
+    path, pid = T.ROOT / 'portals.yaml', f'{cid}-careers'
+    firms = {c['id']: c for c in db['companies']}
+    sites = [j['site'] for j in to_apply(db)[0] if j['company'] == cid]
+    if not any(p['id'] == pid for p in db['portals']):
+        if cid not in firms or not sites:
+            sys.exit(f'no job waiting at {a.company}')
+        add_entries(db, firms, [(cid, sites[0])])
+    password = '' if sys.stdin.isatty() else sys.stdin.read().strip('\r\n')
+    text = path.read_text(encoding='utf-8')
+    block = re.search(rf'^- id: {re.escape(pid)}\n(?:  .*\n?)*', text, re.M) or sys.exit(f'{pid} has another layout in portals.yaml: ask the owner to fill it in')
+    new = block[0]
+    for k, v in (('account', a.account), ('password', password)):
+        if v:
+            new = re.sub(rf'^  {k}:.*$', lambda m: f'  {k}: {json.dumps(v, ensure_ascii=False)}', new, flags=re.M)
+    path.write_text(text[:block.start()] + new + text[block.end():], encoding='utf-8')
+    got = next(p for p in T.load()['portals'] if p['id'] == pid)
+    ok = got.get('account') == a.account and (not password or got.get('password') == password)
+    print(f'{pid}: login saved' + ('' if password else ', without a password') if ok else 'ERROR: it did not save correctly')
+
+
 def cmd_list(db, a):
     xs = [o for o in db['openings'] if not a.status or o['status'] == a.status]
     for o in sorted(xs, key=lambda o: (o['status'], -(o.get('fit') or 0), str(o.get('deadline') or '9999'))):
         unclear, fails = ([k for k, v in (o.get('must') or {}).items() if v == x] for x in ('unclear', 'no'))
-        print(f'[{o["status"]}] fit {o.get("fit")}  {o["id"]}: {o["role"]} ({o["target"]}, {o.get("location") or "?"}, deadline {o.get("deadline") or "-"})'
-              + (f'  unclear: {", ".join(unclear)}' if unclear else '') + (f'  FAILS: {", ".join(fails)}' if fails else '') + f'\n    {o.get("why") or ""}\n    {o["url"]}')
+        print(f'[{o["status"]}] fit {o.get("fit")}  {o["id"]}: {o["role"]} ({o["target"] or "outside targets"}, {o.get("location") or "?"}, deadline {o.get("deadline") or "-"})'
+              + (f'  explore: {", ".join(o["explore"])}' if o.get('explore') else '') + (f'  unclear: {", ".join(unclear)}' if unclear else '') + (f'  FAILS: {", ".join(fails)}' if fails else '') + f'\n    {o.get("why") or ""}\n    {o["url"]}')
     print(f'{len(xs)} openings')
 
 
@@ -282,10 +438,14 @@ def check(db):
         warn.append(f'targets: the shares of active profiles add up to {share}%, not 100%')
     if sum(s.get('status') == 'open' for s in db['searches']) > 1:
         err.append('searches: more than one is open')
+    rules = db['search'].get('explore') or {}
+    for k, x in rules.items():
+        if not isinstance(x.get('share'), (int, float)) or not x.get('what') or [m for m in x.get('allows') or [] if m not in (db['search'].get('must') or {})]:
+            err.append(f'search.yaml: explore {k} needs a share, a "what", and "allows" may only name musts')
     seen = {}
     for o in db['openings']:
         w = f'openings/{o.get("company")}.yaml {o.get("id")}'
-        for cond, msg in ((o.get('company') not in comp, 'unknown company'), (o.get('target') not in ids and not (o.get('given') and not o.get('target')), f'unknown target {o.get("target")}'),
+        for cond, msg in ((o.get('company') not in comp, 'unknown company'), (o.get('target') not in ids and not ((o.get('given') or o.get('explore')) and not o.get('target')), f'unknown target {o.get("target")}'),
                           (o.get('status') not in ('new', 'picked', 'skipped', 'closed'), 'bad status'), (T.job_board(db, o['url']), 'url is a job board'),
                           (o.get('id') in seen, 'duplicate id'), (o.get('status') == 'picked' and o.get('application') not in apps, 'its application is missing')):
             if cond:
@@ -293,6 +453,10 @@ def check(db):
         seen[o.get('id')] = 1
         if o.get('status') == 'new' and o.get('deadline') and str(o['deadline']) < T.today():
             warn.append(f'{w}: deadline has passed; close it')
+    used = {o['company'] for o in db['openings'] if o['status'] in ('new', 'picked')} | {a['company'] for a in db['apps']}
+    for c in db['companies']:
+        if c['id'] in used and not c.get('website'):
+            warn.append(f'companies.yaml {c["id"]}: no website, so the dashboard may show no logo; add it with find.py site --company "{c["name"]}" --website URL')
     return err, warn
 
 
@@ -309,13 +473,17 @@ if __name__ == '__main__':
     x.add_argument('--target'); x.add_argument('--given')
     for n in ('--company', '--role', '--url', '--location', '--why'):
         x.add_argument(n, required=True)
-    x.add_argument('--fit', type=int, choices=range(1, 6), required=True); x.add_argument('--must', nargs='*')
+    x.add_argument('--fit', type=int, choices=range(1, 6), required=True); x.add_argument('--must', nargs='*'); x.add_argument('--explore', nargs='+')
     for n in ('--job-id', '--kind', '--function', '--level', '--work-mode', '--deadline', '--posted'):
         x.add_argument(n)
     x = sp.add_parser('visited')
     x.add_argument('--company', required=True)
     for n in ('--careers', '--website', '--industry', '--size', '--note'):
         x.add_argument(n)
+    x = sp.add_parser('site'); x.add_argument('--company', required=True); x.add_argument('--website')
+    x.add_argument('--login', choices=('yes', 'no', 'have')); x.add_argument('--apply-limit', type=int); x.add_argument('--apply-note'); x.add_argument('--hold')
+    x = sp.add_parser('login'); x.add_argument('--company', required=True); x.add_argument('--account', required=True)
+    x = sp.add_parser('logins'); x.add_argument('--top', type=int); x.add_argument('--jobs', nargs='+'); x.add_argument('--add', action='store_true')
     sp.add_parser('list').add_argument('status', nargs='?', choices=('new', 'picked', 'skipped', 'closed'))
     sp.add_parser('pick').add_argument('ids', nargs='+')
     x = sp.add_parser('skip'); x.add_argument('id'); x.add_argument('reason')
@@ -324,8 +492,8 @@ if __name__ == '__main__':
     for k in ('deadline', 'posted'):
         if getattr(args, k, None) and not T.DAY.match(getattr(args, k)):
             sys.exit(f'--{k} must be YYYY-MM-DD')
-    {'targets': cmd_targets, 'start': cmd_start, 'add': cmd_add, 'visited': cmd_visited, 'status': cmd_status, 'list': cmd_list, 'pick': cmd_pick,
+    {'targets': cmd_targets, 'start': cmd_start, 'add': cmd_add, 'visited': cmd_visited, 'site': cmd_site, 'logins': cmd_logins, 'login': cmd_login, 'status': cmd_status, 'list': cmd_list, 'pick': cmd_pick,
      'skip': cmd_mark, 'close': cmd_mark, 'stop': cmd_stop}[args.cmd](load(), args)
-    if args.cmd in ('start', 'add', 'pick', 'skip', 'close', 'stop'):
+    if args.cmd in ('start', 'add', 'site', 'pick', 'skip', 'close', 'stop'):
         import sync  # the dashboard, if connected
         sync.auto()

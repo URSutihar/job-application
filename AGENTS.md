@@ -17,7 +17,7 @@ This folder is one person's job-search workspace: a database of everything they'
 | Update the master resume or review wording | [4-master-resume](workflow/4-master-resume.md) |
 | Find openings, or change what kind of companies to look for | [5-find](workflow/5-find.md) |
 | Know if a job fits, or get a resume or cover letter | [6-tailor](workflow/6-tailor.md) |
-| Apply through a portal | [7-apply](workflow/7-apply.md) |
+| Apply, to one job or to the saved ones | [7-apply](workflow/7-apply.md); your first reply is its [login list](workflow/7-apply.md#1-logins-first) |
 | Log something, or deal with a reply | [8-track](workflow/8-track.md) |
 | See progress or their profile page on the dashboard website | [10-dashboard](workflow/10-dashboard.md) |
 | Answer or message the running session from Telegram | [11-telegram](workflow/11-telegram.md) |
@@ -41,7 +41,7 @@ Fields and file formats are in [resume-db/README.md](resume-db/README.md) and [t
 ## Privacy
 
 - Never open ID documents, passports, or medical, bank or family files, even if they sit in a folder you were told to search.
-- Portal logins go in `tracker/portals.yaml` and nowhere else. Git ignores that file. Never put a password in another file, a URL, a log or a reply, and use it only on that portal's own site.
+- Portal logins go in `tracker/portals.yaml` and nowhere else. Git ignores that file. The owner may give one in the chat to be saved there. Never repeat it, or put it in another file, a URL, a log or a command's arguments, and use it only on that portal's own site.
 - The dashboard key and Telegram token go in `tracker/connections.yaml`, which Git ignores. The owner enters them in a terminal; never ask for them in chat, print them or open that file to read them.
 - Never store other API keys, or ID numbers. If you find an exposed key, tell the owner without repeating it.
 - Don't store other people's private contact details in `resume-db`. The tracker may hold work emails and profile links the owner gives you.
@@ -82,7 +82,7 @@ python3 tools/track.py contact --name "Sam Lee" --company "Acme" --kind recruite
 python3 tools/track.py board
 python3 tools/track.py check
 python3 tools/track.py export
-python3 tools/find.py targets | start | add | visited | status | list | pick | skip | close | stop   # see workflow/5-find.md
+python3 tools/find.py targets | start | add | visited | status | list | pick | skip | close | stop | site | login | logins   # see workflow/5-find.md
 python3 tools/sync.py now | show | files on/off | profile on/off | off      # see workflow/10-dashboard.md
 python3 tools/tg.py where | ask | answered | wait | inbox | send | file | away      # see workflow/11-telegram.md
 ```
