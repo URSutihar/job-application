@@ -10,6 +10,8 @@ build_docx.py then copies those blocks, so fonts, sizes, colours, spacing, bulle
 import pathlib, posixpath, re, sys, zipfile
 from xml.dom import minidom
 
+REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+PKG_REL = 'http://schemas.openxmlformats.org/package/2006/relationships'
 BULLET = re.compile(r'^\s*[•●▪■◦‣∙·*➢–-]\s+')
 AFTER_TABS = {'suppressAutoHyphens', 'kinsoku', 'wordWrap', 'overflowPunct', 'topLinePunct', 'autoSpaceDE', 'autoSpaceDN', 'bidi',
               'adjustRightInd', 'snapToGrid', 'spacing', 'ind', 'contextualSpacing', 'mirrorIndents', 'suppressOverlap', 'jc',
@@ -44,6 +46,7 @@ class Template:
         self.sect = kid(self.body, 'w:sectPr')
         self.blocks = self._flatten(self.body)
         st = self.files.get(posixpath.join(posixpath.dirname(self.main), 'styles.xml'))
+        self.links = {}  # url -> relationship id, for hyperlinks added to the text
         self.styles = {s.getAttribute('w:styleId'): s for s in minidom.parseString(st).getElementsByTagName('w:style')} if st else {}
 
     def _flatten(self, node):
@@ -140,6 +143,31 @@ class Template:
         r.appendChild(x)
         return r
 
+    def hyperlink(self, rpr, text, url):
+        """A run wrapped in a link. It uses the document's Hyperlink style if there is one."""
+        r = self.run(rpr, text)
+        if 'Hyperlink' in self.styles:
+            props = kid(r, 'w:rPr')
+            for c in kids(props, 'w:rStyle', 'w:color', 'w:u'):
+                props.removeChild(c)
+            props.insertBefore(self.el('w:rStyle', val='Hyperlink'), props.firstChild)
+        h = self.el('w:hyperlink', history=1)
+        h.setAttribute('xmlns:r', REL)
+        h.setAttribute('r:id', self.links.setdefault(url, f'linkTitle{len(self.links) + 1}'))
+        h.appendChild(r)
+        return h
+
+    def save_links(self):
+        folder, name = posixpath.split(self.main)
+        path = posixpath.join(folder, '_rels', name + '.rels')
+        dom = minidom.parseString(self.files.get(path, f'<Relationships xmlns="{PKG_REL}"/>'.encode()))
+        for url, rid in self.links.items():
+            e = dom.createElement('Relationship')
+            for k, v in (('Id', rid), ('Type', REL + '/hyperlink'), ('Target', url), ('TargetMode', 'External')):
+                e.setAttribute(k, v)
+            dom.documentElement.appendChild(e)
+        self.files[path] = dom.toxml(encoding='UTF-8')
+
     def empty_copy(self, p):
         """Same paragraph formatting, no content."""
         q = self.el('w:p')
@@ -170,8 +198,8 @@ class Template:
         tabs.appendChild(self.el('w:tab', val='right', pos=end))
         ppr.insertBefore(tabs, next((c for c in kids(ppr) if c.tagName[2:] in AFTER_TABS), None))
 
-    def fill_line(self, n, fill, what):
-        """Copy block n with new text in its pieces: {piece number: text}. Other pieces are dropped."""
+    def fill_line(self, n, fill, what, links=None):
+        """Copy block n with new text in its pieces: {piece number: text}. Other pieces are dropped. links = {piece number: url}."""
         src, count = self.block(n, what), 0
         out = src.cloneNode(True) if src.tagName == 'w:tbl' else None
         targets = self.paragraphs(out) if out else [None]
@@ -181,11 +209,11 @@ class Template:
             for kind, rpr, text in ps:
                 if kind == 'text':
                     if fill.get(count):
-                        line.append(('text', rpr, fill[count]))
+                        line.append(('link' if (links or {}).get(count) else 'text', rpr, (fill[count], links[count]) if (links or {}).get(count) else fill[count]))
                     count += 1
                 else:
                     line.append((kind, rpr, None))
-            while line and line[-1][0] != 'text':
+            while line and line[-1][0] not in ('text', 'link'):
                 line.pop()
             # A row of tabs, or a tab with no right-aligned stop, only lined up for the original text.
             stops = {**self.style_tabs(p), **{t.getAttribute('w:pos'): t.getAttribute('w:val') for t in kids(kid(kid(p, 'w:pPr'), 'w:tabs'), 'w:tab')}}
@@ -194,7 +222,7 @@ class Template:
                 line = [t for i, t in enumerate(line) if t[0] != 'tab' or i == last]
                 self.right_tab(p, q)
             for kind, rpr, text in line:
-                q.appendChild(self.run(rpr, text) if kind == 'text' else self.run(rpr, what='w:' + kind))
+                q.appendChild(self.run(rpr, text) if kind == 'text' else self.hyperlink(rpr, *text) if kind == 'link' else self.run(rpr, what='w:' + kind))
             if target:
                 target.parentNode.replaceChild(q, target)
             else:
@@ -244,6 +272,8 @@ class Template:
         for b in blocks + ([self.sect] if self.sect else []):
             self.body.appendChild(b)
         self.files[self.main] = self.dom.toxml(encoding='UTF-8')
+        if self.links:
+            self.save_links()
         with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
             for name in sorted(self.files, key=lambda n: n != '[Content_Types].xml'):
                 z.writestr(name, self.files[name])
@@ -297,7 +327,8 @@ def build(path, cfg, blocks, name, dest):
                 what = f'entry_lines[{n}]'
                 got = {int(k): fill_pattern(v, b[1], what) for k, v in line['pieces'].items()}
                 if any(has for _, has in got.values()):  # skip a line whose fields are all empty
-                    out.append(t.fill_line(line['block'], {k: text for k, (text, _) in got.items()}, what))
+                    links = {int(k): b[1].get('link') for k, v in line['pieces'].items() if '{heading}' in str(v)}
+                    out.append(t.fill_line(line['block'], {k: text for k, (text, _) in got.items()}, what, links))
         elif kind in ('bullet', 'label', 'para'):
             spec = {'bullet': None, 'label': cfg.get('label_line'), 'para': cfg.get('detail_line')}[kind]
             out.append(t.fill_runs(cfg['bullet'] if spec is None else spec, b[1], kind))

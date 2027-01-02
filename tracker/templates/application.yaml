@@ -1,4 +1,4 @@
-# One application = one file: applications/YYYY-MM-DD_company_role-slug.yaml (date = when you found it).
+# One application = one file: applications/<company>/YYYY-MM-DD_company_role-slug.yaml (date = when you found it).
 # Quickest way: python3 tools/track.py add --company "Acme" --role "Data Analyst Intern" --url ... --found-via linkedin
 # Delete what you don't need. Values for kind/function/stage/etc. are in taxonomy.yaml.
 
@@ -9,7 +9,7 @@ team: null                             # desk / team / department
 job_id: null                           # the company's requisition / job ID
 application_ref: null                  # confirmation number the portal gave you
 posting_url: null
-posting_copy: null                     # saved JD, e.g. documents/postings/<id>.pdf (postings disappear)
+posting_copy: null                     # saved JD, e.g. documents/<company>/postings/<id>.pdf (postings disappear)
 kind: internship
 function: data-analytics
 level: intern
@@ -30,7 +30,7 @@ fit_notes: null                        # why you fit / gaps to address
 
 stage: interested                      # current stage (track.py log keeps this updated)
 applied_date: null
-portal: linkedin                       # portals.yaml id
+portal: company-site                       # portals.yaml id
 portal_account: null                   # which email/login you used
 materials:
   resume_profile: null                 # ../resume-db/profiles/<id>.yaml used to build the resume

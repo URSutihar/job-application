@@ -8,17 +8,28 @@ Everything is plain YAML, one file per application, so you, a script or an AI ag
 
 ```
 tracker/
-├── applications/            one file per application: YYYY-MM-DD_company_role-slug.yaml (date = when found)
+├── applications/<company>/  one file per application: YYYY-MM-DD_company_role-slug.yaml (date = when found)
+├── targets/<id>.yaml       kinds of companies and jobs to look for, with their share of each search
+├── search.yaml              rules for every search: number of openings, musts, excluded companies
+├── openings/<company>.yaml  postings found, before you decide to apply
+├── searches/                each search: how many, the mix, done or not
 ├── companies.yaml           companies you're tracking (created automatically by `add`)
 ├── contacts.yaml            recruiters, referrers, interviewers, alumni, with an interaction log
-├── portals.yaml             where you find and submit (LinkedIn, job boards, company sites…), with which login you used
+├── portals.yaml             where you find and submit (LinkedIn, job boards, company sites…), with your logins; git ignores it. Start from templates/portals.yaml
 ├── taxonomy.yaml            stages, event types, kinds, functions, sources, interview and assessment types
 ├── documents/
-│   ├── resumes/             the exact resume files you sent
-│   ├── cover-letters/
-│   └── postings/            saved copies of job descriptions (postings disappear)
-├── templates/application.yaml   every field, with comments
+│   ├── application-answers.md   answers to reuse on any portal
+│   └── <company>/           one folder per company, e.g. acme/ (created by `add`)
+│       ├── resumes/         the exact resume files you sent
+│       ├── cover-letters/
+│       ├── postings/        saved copies of job descriptions (postings disappear)
+│       └── portal-form.md   answers only that company asks for
+├── templates/               application (every field, with comments), target, portals, portal-form
 ├── tools/track.py           add, log, contact, board, check, export
+├── tools/find.py            plan a search, store openings, pick or skip them
+├── tools/sync.py            send progress to the dashboard website (optional)
+├── tools/tg.py              ask the owner on Telegram, and read their messages (optional)
+├── connections.yaml         keys for those two; git ignores it
 └── build/                   generated: board.md, tracker.sqlite, tracker.json
 ```
 
@@ -61,8 +72,11 @@ Logging an event moves the application to the matching stage, as defined in `tax
 
 ## Conventions
 - Dates are `YYYY-MM-DD`. Ids are lowercase and hyphenated, and are created by the tool.
-- Save the job description to `documents/postings/` when you apply.
-- Put the exact resume you sent in `documents/resumes/` and set `materials.resume_profile` to the resume-db profile you used.
-- Never store passwords. `portal_account` is just which email you used.
-- Set your default `currency` in `taxonomy.yaml`.
+- `<company>` is the company's id in `companies.yaml` (lowercase, hyphenated). `check` reports files in the wrong folder.
+- Save the job description to `documents/<company>/postings/` when you apply.
+- To fill in a portal, follow [workflow/7-apply.md](../workflow/7-apply.md).
+- Resume file names follow `OWNER.md`.
+- Set the default `currency` in `taxonomy.yaml`.
+- Put the exact resume you sent in `documents/<company>/resumes/` and set `materials.resume_profile` to the resume-db profile you used.
+- Portal logins (`account` and `password`) go in `portals.yaml` only. Git ignores it. `portal_account` in an application is just the email used.
 - To add a new stage, source or event type, add it to `taxonomy.yaml` first.

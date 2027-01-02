@@ -20,6 +20,7 @@ resume:
   disclosure: full               # full | nda-general
   heading: null                  # bold title line on the resume (default: title)
   subheading: null               # role line on the resume (default: role)
+  link: null                     # public page or repository; makes the title a link
   award_line: null               # "Name: result (Issuer)", for the awards section
   additional_line: null          # "Label – text", for the additional section
 domains: []
@@ -29,6 +30,7 @@ people: []                       # - {id: jane-doe, role: supervisor}
 metrics: {}                      # numbers worth quoting
 bullets:
   - text: Verb + what + how + result.
+    key: short-name              # optional; lets a profile pick this exact bullet
     status: draft                # draft until the owner approves the wording
     lens: []
 links: []                        # - {label: Repository, url: https://...}

@@ -1,4 +1,4 @@
-# OWNER.md: the person this repo is about
+# OWNER.md: the person this folder is about
 
 The agent fills this in during setup and keeps it current. `AGENTS.md` holds the general rules; this file holds what's specific to the owner, and it wins if the two disagree.
 
@@ -14,6 +14,13 @@ The agent fills this in during setup and keeps it current. `AGENTS.md` holds the
 - [ ] 2. Questions ([workflow/2-questions.md](workflow/2-questions.md))
 - [ ] 3. Database ([workflow/3-database.md](workflow/3-database.md))
 - [ ] 4. Master resume ([workflow/4-master-resume.md](workflow/4-master-resume.md))
+
+When the owner first needs them:
+
+- [ ] Job targets and hard rules ([workflow/5-find.md](workflow/5-find.md))
+- [ ] Application answers and portal logins ([workflow/7-apply.md](workflow/7-apply.md))
+- [ ] Dashboard, optional ([workflow/10-dashboard.md](workflow/10-dashboard.md))
+- [ ] Telegram, optional ([workflow/11-telegram.md](workflow/11-telegram.md))
 
 Next step or open points:
 
@@ -32,7 +39,9 @@ Write only what can be said in public. Put names that must never be printed in `
 
 - Resume template (which file it came from, section order, page limit):
 - Wording (tone, spelling, things to avoid):
-- Tracking: log an application only when asked.
+- Resume file names:
+- Mailboxes used for applications:
+- Tracking: log an application only when asked, or when asked to apply.
 - Git: commit only when asked.
 
 ## Decisions that apply everywhere

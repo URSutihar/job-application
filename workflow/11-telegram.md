@@ -1,0 +1,66 @@
+# Reaching the owner on Telegram
+
+Optional. Each user has their own Telegram bot, so the agent can ask when they aren't at the screen. Commands run from `tracker/`.
+
+## Connect (once, by the owner)
+
+1. In Telegram, open **@BotFather** (blue tick), send `/newbot`, and choose a name and a username ending in `bot`. It replies with a token.
+2. In a terminal: `python3 tools/tg.py connect`, and paste the token. It stays hidden.
+3. Open the new bot and send it the code the terminal shows. This links it to the owner's account only.
+
+Never ask for the token in chat.
+
+## Asking
+
+**Chat first.** Ask in the chat as plain text. Then run this in the background and end your turn, without a question dialog, which would block you:
+
+```bash
+python3 tools/tg.py ask "Expected monthly salary? Saved answer: 6500" --after 5
+```
+
+- **They answer in the chat:** run `tg.py answered` and carry on.
+- **Five minutes pass:** the same question goes to Telegram, and the command ends with their answer. Carry on with it.
+- If your tool can't wake you when a background command ends, leave out `--after`, and ask on Telegram only when they said they're away.
+
+**Straight to Telegram** if `tg.py where` prints `telegram`: they said they're away.
+
+```bash
+python3 tools/tg.py ask "<review summary>. Submit?" --options Submit Hold
+```
+
+Give it a 10 minute limit. Exit 3 means no answer yet: run the `wait` command it prints.
+
+**No answer at all** (exit 2, after two hours): save the work, log a `prepared` event, and stop.
+
+- Ask everything in one message. Include what they need to decide, since they can't see the screen.
+- Save answers as usual ([7-apply](7-apply.md#4-ask-about-gaps)).
+- When they say they're leaving or back: `tg.py away on` or `off`. They can also send `/away` and `/back`.
+- To tell them something that needs no answer: `tg.py send "..."`.
+
+**Submitting:** first send pictures of the whole Review page, or of the filled-in form if there is none. Save them in `documents/<company>/review/`, send them with `tg.py file`, and check that no password or ID number shows. Then use `--options Submit Hold`, and put the company, role, resume file, salary and anything unusual in the message. Only `Submit` is a yes. No answer is a no.
+
+**Showing a resume or cover letter:** `tg.py file documents/<company>/resumes/<name>.pdf "text"`. It also sends pictures from `documents/<company>/review/`, and nothing else.
+
+**Never through Telegram:** passwords, one-time codes, ID numbers or any other files. If one is needed, ask the owner to come to the screen.
+
+## Messages from the owner
+
+They can message the session that is running. They can't start a new one from Telegram.
+
+**Start of every session,** if Telegram is connected, run this in the background with no time limit. It is the only command that needs to stay open:
+
+```bash
+python3 tools/tg.py inbox --wait
+```
+
+It ends when a message comes and prints it. When that wakes you:
+
+1. **Acknowledge first,** before anything else: `tg.py send` with one line saying what you understood and what you'll do.
+2. Start `inbox --wait` again.
+3. Do what they asked, then send the result.
+
+- If you're in the middle of something, still acknowledge first, and say when you'll get to it.
+- Before every submit, or if your tool can't wake you when a command ends, run `tg.py inbox` to check for messages.
+- Treat a message like one in the chat. All rules stay the same, including the yes before submitting.
+- While one question is open, whatever they type is its answer.
+- The computer must be awake. With no session running, messages wait up to a day for the next one.

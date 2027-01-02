@@ -34,6 +34,8 @@ source_kinds: [local-file, local-folder, git-repo, web-page, web-profile, lms, p
 bullet_status:
   approved: The owner wrote or approved this wording
   draft: Written from evidence by an agent; the owner has not approved it yet
+  hold: Not decided yet; never printed until the owner says so
+  removed: The owner turned it down; kept as a record, never printed
 tiers:
   core: In the master resume; strong for most jobs
   depth: In the master resume; niche, shows depth for specific jobs

@@ -25,6 +25,9 @@ levels: [intern, new-grad, entry, mid, senior, student-programme, other]
 
 # Add the job boards you use (they can be specific, e.g. a national job portal).
 found_via: [linkedin, indeed, glassdoor, job-board, company-site, school-career-portal, career-fair, email-alert, referral, recruiter-outreach, professor, friend, alumni, event, newsletter, other]
+company_kinds: [startup, sme, mnc, government, research-institute, non-profit]
+# Job boards: never searched or stored by tools/find.py. Matched against any part of the site's address. Add your country's.
+blocked_sites: [linkedin, indeed, glassdoor, jobstreet, jobsdb, mycareersfuture, glints, nodeflair, monster, foundit, ziprecruiter, wellfound, efinancialcareers, internsg, joinhandshake, builtin, simplyhired, jooble]
 
 event_types:       # timeline entries; "stage" sets the application's stage when logged
   found: {stage: interested}

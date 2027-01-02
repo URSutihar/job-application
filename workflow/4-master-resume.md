@@ -4,7 +4,7 @@
 
 1. **Propose what goes in.** Give the owner a short list: core, depth, only when needed, hidden. Adjust the tiers to their answer.
 2. **Use their own resume as the template.** Follow [Setting up the template](#setting-up-the-template) below. This is done once.
-3. **Fill in `profiles/master.yaml`:** sections with the strongest first, each entry in its home section, plus skill and coursework groups. `check` warns about any core or depth entry you missed.
+3. **Fill in `profiles/master.yaml`** (any profile marked `master: true` works): sections with the strongest first, each entry in its home section, plus skill and coursework groups. `check` warns about any core or depth entry you missed.
 4. **Generate it** from `resume-db/`:
    ```bash
    python3 tools/build_docx.py master ../Master_Resume.docx

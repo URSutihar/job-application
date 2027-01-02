@@ -4,10 +4,13 @@
   python3 tools/build_docx.py <profile> <output.docx> [--db folder]
   e.g. python3 tools/build_docx.py master ../Master_Resume.docx
 
+A cover letter works the same way, from a text file (an empty line starts a new paragraph):
+  python3 tools/build_docx.py --letter <letter.md> <output.docx>
+
 The content comes from the database. The look comes from style.yaml: the owner's own Word resume if template.file is set
 (see word_template.py), otherwise a plain built-in layout.
 """
-import pathlib, sys, zipfile
+import pathlib, re, sys, zipfile
 from xml.sax.saxutils import escape, quoteattr
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -29,8 +32,18 @@ def para(content='', ppr=''):
     return f'<w:p><w:pPr>{ppr}</w:pPr>{content}</w:p>'
 
 
-def build(db, pid, dest):
-    blocks, st = sot.layout(db, pid), db['style']  # layout first: it stops with a clear message if something is missing
+def letter_blocks(db, path):
+    """Plain text -> paragraphs under the same name and contact lines as the resume. Single line breaks start a new line (address, sign-off)."""
+    text = pathlib.Path(path).expanduser().read_text(encoding='utf-8')
+    out = []
+    for p in re.split(r'\n\s*\n', text.strip()):
+        out += [('para', [(line.strip(), False)]) for line in p.splitlines()] + [('blank',)]
+    sot.guard(db, out)
+    return out[:-1]
+
+
+def build(db, blocks, dest):
+    st = db['style']
     dest = pathlib.Path(dest).expanduser().resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
     tpl = st.get('template') or {}
@@ -39,7 +52,7 @@ def build(db, pid, dest):
         if file.resolve() == dest:
             sys.exit('the output would overwrite the template; choose another name')
         word_template.build(file, tpl, blocks, db['profile']['name'], dest)
-        return report(db, pid, dest)
+        return print(f'wrote {dest}')
     if st['page'] not in PAGES:
         sys.exit(f'style.yaml: page must be one of {", ".join(PAGES)}')
     width, height = PAGES[st['page']]
@@ -63,7 +76,11 @@ def build(db, pid, dest):
         if kind == 'header':
             body.append(para(run(b[1], True), '<w:keepNext/>' + rule))
         elif kind == 'entry':
-            body.append(para(run(b[1]['heading'], True) + '<w:r><w:tab/></w:r>' + run(b[1]['dates'], True), f'<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{right}"/></w:tabs>'))
+            title = run(b[1]['heading'], True)
+            if b[1].get('link'):
+                links.append(b[1]['link'])
+                title = f'<w:hyperlink r:id="link{len(links)}">{title}</w:hyperlink>'
+            body.append(para(title + '<w:r><w:tab/></w:r>' + run(b[1]['dates'], True), f'<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{right}"/></w:tabs>'))
             if b[1]['role']:
                 body.append(para(run(b[1]['role'], True), '<w:keepNext/>'))
         elif kind == 'para':
@@ -101,18 +118,17 @@ def build(db, pid, dest):
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
             z.writestr(name, data)
-    report(db, pid, dest)
-
-
-def report(db, pid, dest):
     print(f'wrote {dest}')
-    if sot.unapproved(db, pid):
-        print('no approved bullet yet for: ' + ', '.join(sot.unapproved(db, pid)))
 
 
 if __name__ == '__main__':
     sot.utf8_output()
     args = sot.parse_args(sys.argv[1:])
+    letter = '--letter' in args
+    args = [a for a in args if a != '--letter']
     if len(args) != 2 or not args[1].endswith('.docx'):
         sys.exit(__doc__)
-    build(sot.checked(sot.load_all()), args[0], args[1])
+    db = sot.checked(sot.load_all())
+    build(db, letter_blocks(db, args[0]) if letter else sot.layout(db, args[0]), args[1])
+    if not letter and sot.unapproved(db, args[0]):
+        print('no approved bullet yet for: ' + ', '.join(sot.unapproved(db, args[0])))

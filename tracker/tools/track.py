@@ -12,14 +12,19 @@
   python3 tools/track.py export         # write build/tracker.sqlite and build/tracker.json
 
 Event types and stages are defined in taxonomy.yaml. Logging an event updates the application's stage.
+Job finding (targets, searches, openings) has its own tool: tools/find.py. check covers both.
+Files are kept per company: applications/<company>/ and documents/<company>/{resumes,postings,cover-letters}/.
 Set TRACKER_ROOT to run against another folder.
 """
 import argparse, datetime as dt, json, os, pathlib, re, sqlite3, sys
 import yaml
+from urllib.parse import urlsplit
 
 ROOT = pathlib.Path(os.environ.get('TRACKER_ROOT') or pathlib.Path(__file__).resolve().parents[1])
 RESUME_DB = ROOT.parent / 'resume-db'
-APPS = ROOT / 'applications'
+APPS = ROOT / 'applications'            # applications/<company>/<id>.yaml
+DOCS = ROOT / 'documents'               # documents/<company>/{resumes,postings,cover-letters}/
+DOC_KINDS = ('resumes', 'postings', 'cover-letters')
 BUILD = ROOT / 'build'
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
@@ -46,14 +51,21 @@ def slug(s):
     return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
 
 
+def job_board(db, url):
+    """The job board this address belongs to, or None. Applications and openings must point at the company's own posting."""
+    labels = (urlsplit(str(url or '')).hostname or '').lower().split('.')
+    return next((b for b in db['tax'].get('blocked_sites') or [] if b in labels), None)
+
+
 def today():
     return dt.date.today().isoformat()
 
 
 def load():
-    db = dict(tax=rd(ROOT / 'taxonomy.yaml'), portals=rd(ROOT / 'portals.yaml').get('portals') or [],
+    logins = ROOT / 'portals.yaml'  # Git ignores it, so a fresh copy has none
+    db = dict(tax=rd(ROOT / 'taxonomy.yaml'), portals=(rd(logins) if logins.exists() else {}).get('portals') or [],
               companies=rd(ROOT / 'companies.yaml').get('companies') or [], contacts=rd(ROOT / 'contacts.yaml').get('contacts') or [], apps=[])
-    for p in sorted(APPS.glob('*.yaml')):
+    for p in sorted(APPS.rglob('*.yaml')):
         a = rd(p)
         a['_file'] = p
         db['apps'].append(a)
@@ -61,7 +73,8 @@ def load():
 
 
 def save_app(a):
-    p = a.pop('_file', APPS / f"{a['id']}.yaml")
+    p = a.pop('_file', APPS / a['company'] / f"{a['id']}.yaml")
+    p.parent.mkdir(parents=True, exist_ok=True)
     wr(p, a, f"# Application: {a.get('role')} at {a.get('company')}  (stage: {a.get('stage')})")
     a['_file'] = p
 
@@ -88,10 +101,13 @@ def ensure_company(db, name):
 
 
 def cmd_add(db, a):
+    if job_board(db, a.url):
+        sys.exit(f'ERROR: {job_board(db, a.url)} is a job board. Find this posting on the company\'s own site and use that address '
+                 '(--found-via can still name the job board). If it only exists there, such as Easy Apply, it can\'t be applied to with this tool: tell the owner')
     cid = ensure_company(db, a.company)
     d = a.date or today()
     aid = f'{d}_{cid}_{slug(a.role)}'
-    if (APPS / f'{aid}.yaml').exists():
+    if any(x['id'] == aid for x in db['apps']):
         sys.exit(f'{aid} already exists')
     app = dict(id=aid, company=cid, role=a.role, team=None, job_id=a.job_id, application_ref=None, posting_url=a.url, posting_copy=None,
                kind=a.kind, function=a.function, level=None, location=a.location, work_mode=None, period=None, duration=None,
@@ -104,9 +120,10 @@ def cmd_add(db, a):
                next_action=dict(what='Decide and apply' if not a.deadline else f'Apply before {a.deadline}', due=a.deadline),
                events=[dict(date=d, type='found', channel=None, with_=None, note=a.note)], tags=[], notes=None, evidence=[])
     app['events'][0] = {k.rstrip('_'): v for k, v in app['events'][0].items() if v}
-    APPS.mkdir(exist_ok=True)
     save_app(app)
-    print(f'created applications/{aid}.yaml')
+    for k in DOC_KINDS:
+        (DOCS / cid / k).mkdir(parents=True, exist_ok=True)
+    print(f'created applications/{cid}/{aid}.yaml; put its files in documents/{cid}/')
 
 
 def cmd_log(db, a):
@@ -128,6 +145,8 @@ def cmd_log(db, a):
         app['stage'] = stage
     if a.type in ('applied', 'referral-submitted') and not app.get('applied_date'):
         app['applied_date'] = d
+        if str((app.get('next_action') or {}).get('what')).startswith(('Decide and apply', 'Apply before')):
+            app['next_action'] = dict(what=None, due=None)  # the reminder add wrote is done
     if a.type in db['tax']['terminal_stages']:
         app['outcome'] = dict(app.get('outcome') or {}, result=a.type, date=d)
         app['next_action'] = dict(what=None, due=None)
@@ -162,9 +181,11 @@ def check(db, verbose=True):
         if c.get('kind') and c['kind'] not in T['contact_kinds']:
             err.append(f'contact {c["id"]}: kind {c["kind"]} not in taxonomy')
     for a in db['apps']:
-        w = f'applications/{a["_file"].name}'
+        w = str(a['_file'].relative_to(ROOT))
         if a.get('id') != a['_file'].stem:
             err.append(f'{w}: id must equal file name')
+        if a['_file'].parent != APPS / str(a.get('company')):
+            err.append(f'{w}: must be in applications/{a.get("company")}/')
         if a.get('company') not in comp:
             err.append(f'{w}: unknown company {a.get("company")}')
         for k, vocab in (('stage', T['stages']), ('kind', T['kinds']), ('function', T['functions']), ('work_mode', T['work_modes']),
@@ -179,8 +200,11 @@ def check(db, verbose=True):
         rp = (a.get('materials') or {}).get('resume_profile')
         if rp and profiles and rp not in profiles:
             err.append(f'{w}: resume_profile {rp} not in ../resume-db/profiles')
-        for k in ('resume_file', 'cover_letter_file'):
-            f = (a.get('materials') or {}).get(k)
+        files = dict(a.get('materials') or {}, posting_copy=a.get('posting_copy'))
+        for k, kind in (('resume_file', 'resumes'), ('cover_letter_file', 'cover-letters'), ('posting_copy', 'postings')):
+            f = files.get(k)
+            if f and str(f).startswith('documents/') and not str(f).startswith(f'documents/{a.get("company")}/{kind}/'):
+                warn.append(f'{w}: {k} should be in documents/{a.get("company")}/{kind}/: {f}')
             if f and not (ROOT / f).exists() and not pathlib.Path(os.path.expanduser(f)).exists():
                 warn.append(f'{w}: {k} not found: {f}')
         for c in a.get('contacts') or []:
@@ -197,6 +221,10 @@ def check(db, verbose=True):
         na = a.get('next_action') or {}
         if na.get('due') and str(na['due']) < today() and a.get('stage') not in T['terminal_stages']:
             warn.append(f'{w}: next action overdue since {na["due"]}: {na.get("what")}')
+    if (ROOT / 'targets').exists():
+        import find  # job finding: targets, searches and openings
+        e, w = find.check(find.load())
+        err, warn = err + e, warn + w
     if verbose:
         for x in err:
             print('ERROR  ', x)
@@ -232,7 +260,7 @@ def cmd_board(db):
 def cmd_export(db):
     BUILD.mkdir(exist_ok=True)
     apps = [{k: v for k, v in a.items() if k != '_file'} for a in db['apps']]
-    (BUILD / 'tracker.json').write_text(json.dumps(dict(companies=db['companies'], contacts=db['contacts'], portals=db['portals'],
+    (BUILD / 'tracker.json').write_text(json.dumps(dict(companies=db['companies'], contacts=db['contacts'], portals=[{k: v for k, v in p.items() if k != 'password'} for p in db['portals']],
                                                         applications=apps), indent=1, default=str, ensure_ascii=False), encoding='utf-8')
     p = BUILD / 'tracker.sqlite'
     if p.exists():
@@ -318,4 +346,8 @@ if __name__ == '__main__':
         cmd_export(db)
     elif args.cmd in (None, 'check'):
         e, _ = check(db)
-        sys.exit(1 if e else 0)
+        if e:
+            sys.exit(1)
+    if args.cmd in ('add', 'log', 'check', None):
+        import sync  # the dashboard, if connected
+        sync.auto()

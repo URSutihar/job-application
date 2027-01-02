@@ -2,6 +2,7 @@
 
 date_format: MM/YYYY    # MM/YYYY | Mon YYYY | Month YYYY | YYYY
 date_join: ' to '       # e.g. ' – '
+detail_join: ' – '      # between the label and items of a line under a degree
 
 # The owner's own Word resume as the template. Copy it to template/resume.docx, then run
 #   python3 tools/word_template.py inspect template/resume.docx

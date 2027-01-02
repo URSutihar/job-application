@@ -12,5 +12,15 @@ __pycache__/
 # Generated output (rebuild with sot.py and track.py)
 build/
 
+# Portal logins (IDs and passwords); never commit
+tracker/portals.yaml
+
+# Keys for the dashboard and Telegram; never commit
+tracker/connections.yaml
+tracker/connections.tmp
+
+# Pictures of filled-in forms, for review only
+tracker/documents/*/review/
+
 # Working notes from the search step; can hold personal data
 /work/

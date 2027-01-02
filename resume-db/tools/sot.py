@@ -19,6 +19,7 @@ ROOT = HOME
 SHARED = {'taxonomy.yaml', 'sections.yaml', 'skills.yaml', 'style.yaml'}  # another --db may reuse these from HOME
 DATE = re.compile(r'^\d{4}-(0[1-9]|1[0-2])$')
 ID = re.compile(r'^[a-z0-9][a-z0-9._-]*$')
+OFF = {'hold', 'removed'}  # bullets kept in the database but never printed
 REQUIRED = ['id', 'type', 'title', 'start', 'status', 'summary', 'resume', 'evidence']
 
 
@@ -71,6 +72,19 @@ def expand(path):
 
 def item_id(x):
     return x if isinstance(x, str) else x['id']
+
+
+def is_master(pf):
+    return pf.get('master') or pf.get('id') == 'master'
+
+
+def pick_bullets(e, it, lens, drafts):
+    """Bullets for one profile item: the exact ones it names (bullets: [key, ...], in that order), else the ones matching the lens."""
+    if isinstance(it, dict) and it.get('bullets'):
+        by_key = {b.get('key'): b for b in e.get('bullets') or []}
+        return [by_key[k] for k in it['bullets']]
+    bl = [b for b in e.get('bullets') or [] if b['status'] not in OFF and (drafts or b['status'] != 'draft')]
+    return [b for b in bl if lens & set(b.get('lens') or [])] or bl if lens else bl
 
 
 # ---------------------------------------------------------------- validation
@@ -135,6 +149,8 @@ def check(db, verbose=True):
         if r.get('tier') not in T['tiers']:
             err.append(f'{w}: resume.tier must be one of {", ".join(T["tiers"])}')
         vocab(w, 'resume.disclosure', r.get('disclosure'), T['disclosure'])
+        if r.get('link') and not str(r['link']).startswith('https://'):
+            err.append(f'{w}: resume.link must be an https url')
         if not r.get('sections'):
             err.append(f'{w}: resume.sections must list at least one section')
         for s in r.get('sections') or []:
@@ -211,11 +227,19 @@ def check(db, verbose=True):
                 r = e.get('resume') or {}
                 if isinstance(it, dict):
                     vocab(w, 'render', it.get('render'), T['render_styles'])
+                    for k in it.get('bullets') or []:
+                        b = next((b for b in e.get('bullets') or [] if b.get('key') == k), None)
+                        if not b:
+                            err.append(f'{w}: {eid} has no bullet with key "{k}"')
+                        elif b.get('status') in OFF:
+                            err.append(f'{w}: {eid} uses bullet "{k}", which is {b["status"]}')
+                        elif b.get('status') == 'draft' and not is_master(pf):
+                            warn.append(f'{w}: {eid} uses the draft bullet "{k}"; get the owner\'s approval')
                 if sid not in (r.get('sections') or []):
                     err.append(f'{w}: {eid} is not eligible for section {sid} (add it to resume.sections)')
                 if r.get('tier') == 'hidden':
                     err.append(f'{w}: {eid} is tier hidden')
-                if pf.get('id') == 'master' and r.get('tier') not in ('core', 'depth'):
+                if is_master(pf) and r.get('tier') not in ('core', 'depth'):
                     err.append(f'{w}: the master resume may only use core/depth entries: {eid}')
             for g in sec.get('groups') or []:
                 for code in g.get('modules') or []:
@@ -223,7 +247,7 @@ def check(db, verbose=True):
                         err.append(f'{w}: coursework module {code} not in courses/')
         for l in (pf.get('defaults') or {}).get('lens') or []:
             vocab(w, 'lens', l, T['lenses'])
-        if pf.get('id') == 'master':
+        if is_master(pf):
             used = {item_id(i) for s in pf.get('sections') or [] for i in s.get('entries') or []}
             for e in db['entries']:
                 if (e.get('resume') or {}).get('tier') in ('core', 'depth') and e.get('id') not in used:
@@ -253,9 +277,9 @@ def fmt_date(s, style):
     return forms[f] if f in forms else sys.exit(f'style.yaml: date_format must be one of {", ".join(forms)}')
 
 
-def entry_block(heading, role, e, style):
+def entry_block(heading, role, e, style, link=None):
     a, b = (fmt_date(d, style) if d else '' for d in (e['start'], e.get('end')))
-    return ('entry', dict(heading=heading, role=role or '', location=e.get('location') or '', start=a, end=b or a,
+    return ('entry', dict(heading=heading, link=link or '', role=role or '', location=e.get('location') or '', start=a, end=b or a,
                           dates=a if b in ('', a) else a + style.get('date_join', ' to ') + b))
 
 
@@ -293,7 +317,7 @@ def contact_items(db):
 
 def layout(db, pid):
     """Turn a profile into blocks: ('header', text) ('entry', fields) ('para', runs) ('bullet', runs) ('label', runs) ('blank',).
-    fields = heading, role, location, start, end, dates. runs = [(text, bold)]. Sections with nothing in them are left out."""
+    fields = heading, link, role, location, start, end, dates. runs = [(text, bold)]. Sections with nothing in them are left out."""
     pf = get_profile(db, pid)
     if not db['profile'].get('name'):
         sys.exit('fill in profile.yaml first (name is empty)')
@@ -315,7 +339,7 @@ def layout(db, pid):
                 if g.get('value') and g.get('show', True):
                     line += f' ({g["value"]:.2f}/{g["scale"]:.2f})'
                 body.append(entry_block(orgs[ed['institution']], line, ed, db['style']))
-                body += [('para', label_runs(x['label'], ' | '.join(x['items']), ' – ')) for x in ed.get('details') or []]
+                body += [('para', [(x['label'], True), (db['style'].get('detail_join', ' – ') + ' | '.join(x['items']), False)]) for x in {**{x['label']: x for x in ed.get('details') or []}, **{x['label']: x for x in sec.get('details') or []}}.values()]
                 body.append(('blank',))
         elif sid == 'skills':
             body = [('label', label_runs(g['label'], g['items'])) for g in sec.get('groups') or []]
@@ -324,7 +348,7 @@ def layout(db, pid):
         elif sid == 'awards':
             body = [('bullet', award_runs(E[item_id(i)]['resume'].get('award_line') or E[item_id(i)]['title'])) for i in items]
         elif sid == 'additional':
-            langs = db['profile'].get('languages') or []
+            langs = [l for l in db['profile'].get('languages') or [] if l.get('show', True)]
             if sec.get('include_languages') and langs:
                 body.append(('bullet', label_runs('Languages', ', '.join(f'{l["name"]} ({l["level"].capitalize()})' for l in langs), ' – ')))
             for i in items:
@@ -339,11 +363,10 @@ def layout(db, pid):
                 if st == 'line':
                     body.append(('bullet', [(r.get('award_line') or e['title'], False)]))
                     continue
-                bl = [b for b in e.get('bullets') or [] if drafts or b['status'] != 'draft']
-                bl.sort(key=lambda b: not lens & set(b.get('lens') or []))  # bullets matching the lens first
+                bl = pick_bullets(e, it, lens, drafts)
                 n = 1 if st == 'compact' else opt.get('max_bullets', maxb)
-                role = r.get('subheading') or (e.get('role') if e['type'] != 'project' else None)
-                body.append(entry_block(r.get('heading') or e['title'], role, e, db['style']))
+                role = r.get('subheading') or (e.get('role') if st == 'full' and e['type'] != 'project' else None)
+                body.append(entry_block(opt.get('heading') or r.get('heading') or e['title'], role, e, db['style'], r.get('link')))
                 body += [('bullet', [(b['text'], False)]) for b in bl[:n]] or [('bullet', [(e['summary'], False)])]
                 body.append(('blank',))
         if body:
@@ -357,16 +380,16 @@ def layout(db, pid):
 def guard(db, blocks):
     """Refuse to write a resume containing a word the owner listed under never_print in profile.yaml (NDA names etc.)."""
     text = json.dumps(blocks, ensure_ascii=False).lower()
-    hits = [w for w in db['profile'].get('never_print') or [] if str(w).lower() in text]
+    hits = [w for w in db['profile'].get('never_print') or [] if re.search(rf'(?<!\w){re.escape(str(w).lower())}(?!\w)', text)]
     if hits:
-        sys.exit(f'STOPPED: this resume contains never_print words: {", ".join(map(str, hits))}')
+        sys.exit(f'STOPPED: this text contains never_print words: {", ".join(map(str, hits))}')
 
 
 def unapproved(db, pid):
     """How many entries in this resume show a draft bullet, or fall back to their summary because none is approved."""
     pf = get_profile(db, pid)
     ids = {item_id(i) for s in pf.get('sections') or [] if s['section'] not in ('education', 'awards', 'additional') for i in s.get('entries') or []}
-    return sorted(e['id'] for e in db['entries'] if e['id'] in ids and not any(b['status'] == 'approved' for b in e.get('bullets') or []))
+    return sorted(e['id'] for e in db['entries'] if e['id'] in ids and not any(b['status'] not in {'draft', *OFF} for b in e.get('bullets') or []))
 
 
 def render(db, pid):
@@ -395,6 +418,7 @@ def export(db):
     if dbp.exists():
         dbp.unlink()
     c = sqlite3.connect(dbp)
+    master = next((p['id'] for p in db['profiles'] if is_master(p)), 'master')
     c.executescript('''
     CREATE TABLE sources(id TEXT PRIMARY KEY, kind TEXT, name TEXT, path TEXT, url TEXT, what TEXT);
     CREATE TABLE organizations(id TEXT PRIMARY KEY, name TEXT, kind TEXT, url TEXT, what TEXT);
@@ -417,10 +441,10 @@ def export(db):
     CREATE TABLE course_projects(code TEXT, entry TEXT);
     CREATE TABLE profile_items(profile TEXT, position INTEGER, section TEXT, title TEXT, entry TEXT);
     CREATE VIEW v_master AS SELECT pi.position, pi.title AS section_title, e.title, e.start, e.end, e.tier
-        FROM profile_items pi JOIN entries e ON e.id = pi.entry WHERE pi.profile = 'master' ORDER BY pi.position;
+        FROM profile_items pi JOIN entries e ON e.id = pi.entry WHERE pi.profile = '{master}' ORDER BY pi.position;
     CREATE VIEW v_people_by_entry AS SELECT e.title, p.name, ep.role
         FROM entry_people ep JOIN entries e ON e.id = ep.entry JOIN people p ON p.id = ep.person;
-    ''')
+    '''.replace('{master}', master))
 
     def put(table, *vals):
         c.execute(f'INSERT INTO {table} VALUES({",".join("?" * len(vals))})', vals)

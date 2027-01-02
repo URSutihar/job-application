@@ -1,0 +1,12 @@
+# Where applications are found and submitted, with the logins. Copy to ../portals.yaml, which Git ignores. Never put a login in this template.
+# One entry per site. Each company has its own Workday site and login, e.g. {id: acme-workday, name: Acme Workday, url: 'https://acme...', account: ..., password: ...}
+
+portals:
+- {id: linkedin, name: LinkedIn Jobs, url: 'https://www.linkedin.com/jobs/', account: null, password: null}
+- {id: school-career-portal, name: School career portal, url: null, account: null, password: null}
+- {id: company-site, name: Company careers site, url: null, account: null, password: null}
+- {id: greenhouse, name: Greenhouse, url: null, account: null, password: null}
+- {id: lever, name: Lever, url: null, account: null, password: null}
+- {id: ashby, name: Ashby, url: null, account: null, password: null}
+- {id: email, name: Direct email, url: null, account: null, password: null}
+- {id: other, name: Other, url: null, account: null, password: null}

@@ -10,9 +10,10 @@ defaults:
   lens: []                       # e.g. [software, ai]; matching bullets are used first
   include_drafts: false          # keep false: tailored resumes use approved bullets only
 sections:
-- {section: education, title: EDUCATION}
+- {section: education, title: EDUCATION}    # details: [{label: Minor, items: [...]}] replaces that line for this job
 - section: experience
   title: EXPERIENCE
   entries: []                    # - entry-id   or   - {id: entry-id, render: compact, max_bullets: 1}
+                                 # or   - {id: entry-id, heading: Other title, bullets: [key, key]}
 - {section: projects, title: PROJECTS, entries: []}
 - {section: skills, title: TECHNICAL SKILLS, groups: []}

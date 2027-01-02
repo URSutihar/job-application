@@ -1,0 +1,27 @@
+# One kind of company and job to look for. Copy to targets/<id>.yaml. Leave a list empty if it doesn't matter.
+
+id: target-id                  # must equal the file name
+name: Plain name
+status: draft                  # draft until the owner agrees | active | paused
+rank: 1                        # 1 = most wanted
+share: 50                      # percent of each search; active targets add up to 100
+resume_profile: null           # starting point in ../resume-db/profiles
+
+company:
+  sectors: []                  # e.g. [semiconductors, banking]
+  kinds: []                    # startup | sme | mnc | government | research-institute | non-profit
+  locations: []                # where its office is
+  examples: []                 # companies the owner likes; start here
+  avoid: []
+
+job:
+  functions: []                # from taxonomy.yaml
+  kinds: [full-time]
+  levels: [new-grad, entry]
+  max_years_experience: 2
+  work_modes: []               # onsite | hybrid | remote
+  titles: []                   # words to look for in job titles
+  skills: []                   # what the owner wants to use
+
+must: {}                       # extra hard rules for this target, e.g. {no-shift: No night shifts}
+prefer: []                     # most important first; decides the fit score and which opening wins a tie

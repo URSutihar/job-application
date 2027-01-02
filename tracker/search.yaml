@@ -1,0 +1,12 @@
+# Rules for every job search. Target profiles are in targets/. Used by tools/find.py.
+
+count: 28               # openings in total per search, across all companies, unless the owner gives a number
+mix_by: share           # share = use each target's percentage | rank = more for higher-ranked targets
+
+# True for every target. Each opening gets yes, no or unclear; a "no" is never stored. Ask the owner, for example:
+#   work-permit: Open to people who need a work permit
+#   start-date: Can start after graduating in June
+#   salary: At least 3,000 a month, if pay is stated
+must: {}
+
+exclude_companies: []   # never search these

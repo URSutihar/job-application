@@ -13,11 +13,11 @@ The record of everything the owner has done. Plain YAML, one file per item. Resu
 | `people.yaml`, `organizations.yaml`, `skills.yaml`, `sources.yaml` | Shared lists that entries point to by id |
 | `taxonomy.yaml` | Allowed values for categories |
 | `sections.yaml` | Resume sections and the headings each can use |
-| `profiles/` | Resume recipes. `master.yaml` is the Master Resume |
+| `profiles/` | Resume recipes. The one marked `master: true` (or named `master`) is the Master Resume |
 | `style.yaml` | How resumes look: which lines of the owner's Word resume to copy, date format |
-| `template/` | The owner's own Word resume, used as the template |
+| `template/` or `archive/` | The owner's own Word resume, used as the template |
 | `templates/` | Blank entry, course and profile |
-| `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume), `word_template.py` (read the owner's Word format) |
+| `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume or cover letter), `to_pdf.py` (Word to PDF), `word_template.py` (read the owner's Word format) |
 | `build/` | Generated; safe to delete |
 
 `check` rejects any id that doesn't exist, so typos can't slip through.
@@ -34,9 +34,10 @@ The record of everything the owner has done. Plain YAML, one file per item. Resu
 | `resume.sections` | Every section it may appear in; first = home |
 | `resume.disclosure` | `nda-general` marks confidential work |
 | `resume.heading`, `subheading` | The two bold lines on the resume (default: `title`, `role`) |
+| `resume.link` | Public page or repository; makes the title a link |
 | `resume.award_line` | `Name: result (Issuer)`, used in the awards section |
 | `resume.additional_line` | `Label – text`, used in the additional section |
-| `bullets` | Text, `status` (`draft` or `approved`) and `lens` |
+| `bullets` | Text, `status` (`draft`, `approved`, or `hold` / `removed`, which are never printed), `lens`, and an optional `key` so a profile can pick it |
 | `people` | Id and role of everyone involved |
 | `modules` | Course codes, in quotes |
 | `evidence` | Source id, `path` or `url`, and `what` it proves |
@@ -48,9 +49,11 @@ You can add your own fields. The tools ignore ones they don't know.
 
 A **profile** lists sections in order, the heading for each, and which entries go in. For every entry the generator:
 
-1. takes the approved bullets (the master also shows drafts)
-2. puts bullets matching the profile's `lens` first
+1. takes the exact bullets the profile names (`bullets: [key, …]`), if any
+2. otherwise takes approved bullets that match the profile's `lens`, or all approved ones if none match (the master also shows drafts)
 3. prints up to `max_bullets`, or the `summary` if there are none
+
+A profile can also change an entry's `heading`, or a line under the degree (`details`), for one job. Languages with `show: false` are left out.
 
 It stops if the result contains a word from `never_print`.
 
