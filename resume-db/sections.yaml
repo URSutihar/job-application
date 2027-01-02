@@ -1,22 +1,23 @@
 # Resume sections = groups of entries. The heading can change per job: each profile picks one of the plain titles below
 # (e.g. the research section can print as RESEARCH for one job and PHYSICS for another). Never combine titles with a slash.
+# label = the filter button on the dashboard's profile page.
 # Entries list every section they are eligible for in resume.sections (first = home).
 
 sections:
 - {id: education, titles: [EDUCATION], what: Degrees; rendered from education.yaml}
 - {id: awards, titles: [AWARDS & SCHOLARSHIPS, HONOURS & AWARDS, AWARDS, SCHOLARSHIPS], what: One line per award}
-- {id: research, titles: [RESEARCH, RESEARCH EXPERIENCE, AI RESEARCH, QUANTITATIVE RESEARCH, PHYSICS], what: Research roles and projects}
+- {id: research, label: Research, titles: [RESEARCH, RESEARCH EXPERIENCE, AI RESEARCH, QUANTITATIVE RESEARCH, PHYSICS], what: Research roles and projects}
 - {id: experience, titles: [EXPERIENCE, WORK EXPERIENCE, PROFESSIONAL EXPERIENCE], what: 'Jobs, internships, paid roles'}
 - {id: teaching, titles: [TEACHING, MENTORING], what: Teaching and tutoring}
-- {id: industry-projects, titles: [INDUSTRY PROJECTS, CLIENT PROJECTS], what: Projects with an external client or company}
-- {id: finance, titles: [FINANCE PROJECTS, QUANTITATIVE FINANCE PROJECTS, VALUATION AND RISK], what: 'Valuation, trading, portfolio and risk work'}
-- {id: ml-ai, titles: [MACHINE LEARNING AND AI PROJECTS, AI ENGINEERING, MACHINE LEARNING], what: 'ML models, LLM agents, AI products'}
-- {id: software, titles: [SOFTWARE PROJECTS, ENGINEERING PROJECTS], what: 'Apps, tools, databases'}
-- {id: systems, titles: [SYSTEMS AND ALGORITHMS PROJECTS, OPERATIONS RESEARCH, OPTIMISATION, SIMULATION AND MODELLING], what: 'Optimisation, simulation, control'}
+- {id: industry-projects, label: Industry, titles: [INDUSTRY PROJECTS, CLIENT PROJECTS], what: Projects with an external client or company}
+- {id: finance, label: Finance, titles: [FINANCE PROJECTS, QUANTITATIVE FINANCE PROJECTS, VALUATION AND RISK], what: 'Valuation, trading, portfolio and risk work'}
+- {id: ml-ai, label: AI, titles: [MACHINE LEARNING AND AI PROJECTS, AI ENGINEERING, MACHINE LEARNING], what: 'ML models, LLM agents, AI products'}
+- {id: software, label: Software, titles: [SOFTWARE PROJECTS, ENGINEERING PROJECTS], what: 'Apps, tools, databases'}
+- {id: systems, label: Optimisation, titles: [SYSTEMS AND ALGORITHMS PROJECTS, OPERATIONS RESEARCH, OPTIMISATION, SIMULATION AND MODELLING], what: 'Optimisation, simulation, control'}
 - {id: projects, titles: [PROJECTS, SELECTED PROJECTS], what: Any project; use when one projects section is enough}
-- {id: design, titles: [DESIGN PROJECTS, DESIGN], what: Design and product work}
-- {id: competitions, titles: [HACKATHONS AND COMPETITIONS, COMPETITIONS], what: 'Hackathons, pitch and case competitions'}
-- {id: ventures, titles: [VENTURES, ENTREPRENEURSHIP], what: Startups founded}
+- {id: design, label: Design, titles: [DESIGN PROJECTS, DESIGN], what: Design and product work}
+- {id: competitions, label: Competitions, titles: [HACKATHONS AND COMPETITIONS, COMPETITIONS], what: 'Hackathons, pitch and case competitions'}
+- {id: ventures, label: Startups, titles: [VENTURES, ENTREPRENEURSHIP], what: Startups founded}
 - {id: leadership, titles: [LEADERSHIP, LEADERSHIP AND COMMUNITY, ACTIVITIES], what: 'Elected roles, ambassadors, events organised'}
 - {id: skills, titles: [TECHNICAL SKILLS, SKILLS], what: Rendered from the skill groups in the profile}
 - {id: coursework, titles: [RELEVANT COURSEWORK], what: Rendered from courses/ using the groups in the profile}

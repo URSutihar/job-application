@@ -16,6 +16,7 @@ The record of everything the owner has done. Plain YAML, one file per item. Resu
 | `profiles/` | Resume recipes. The one marked `master: true` (or named `master`) is the Master Resume |
 | `style.yaml` | How resumes look: which lines of the owner's Word resume to copy, date format |
 | `template/` or `archive/` | The owner's own Word resume, used as the template |
+| `images/` | Logos and a photo for the dashboard's profile page (optional) |
 | `templates/` | Blank entry, course and profile |
 | `tools/` | `sot.py` (check, search, preview, export), `build_docx.py` (make a Word resume or cover letter), `to_pdf.py` (Word to PDF), `word_template.py` (read the owner's Word format) |
 | `build/` | Generated; safe to delete |
@@ -56,6 +57,18 @@ A **profile** lists sections in order, the heading for each, and which entries g
 A profile can also change an entry's `heading`, or a line under the degree (`details`), for one job. Languages with `show: false` are left out.
 
 It stops if the result contains a word from `never_print`.
+
+## Profile page fields
+
+All optional, used only by the [dashboard's profile page](../workflow/10-dashboard.md#profile-page-optional).
+
+| Where | Field | Meaning |
+|---|---|---|
+| `profile.yaml` | `page` | `headline`, `focus` (a few words each), `featured` (entry ids, in order), `show_contact`, `show_grades`, `show_earlier_schools`, `photo` (a picture in `images/`, up to 200 KB) |
+| an entry | `card` | Short `title` and `line` for its card (default: heading and first approved bullet) |
+| an entry or organisation | `logo` | Website whose logo to show, or a picture in `images/` up to 60 KB (default: the organisation's `url`) |
+| `sections.yaml` | `label` | Short name for the filter button; no label, no button |
+| `skills.yaml` | `names` | How a skill or category is written |
 
 ## Extending it
 

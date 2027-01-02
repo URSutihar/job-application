@@ -19,7 +19,7 @@ This folder is one person's job-search workspace: a database of everything they'
 | Know if a job fits, or get a resume or cover letter | [6-tailor](workflow/6-tailor.md) |
 | Apply through a portal | [7-apply](workflow/7-apply.md) |
 | Log something, or deal with a reply | [8-track](workflow/8-track.md) |
-| See progress on the dashboard website | [10-dashboard](workflow/10-dashboard.md) |
+| See progress or their profile page on the dashboard website | [10-dashboard](workflow/10-dashboard.md) |
 | Answer or message the running session from Telegram | [11-telegram](workflow/11-telegram.md) |
 | Improve this tool (only when something is worth it) | [9-improve](workflow/9-improve.md) |
 
@@ -83,6 +83,6 @@ python3 tools/track.py board
 python3 tools/track.py check
 python3 tools/track.py export
 python3 tools/find.py targets | start | add | visited | status | list | pick | skip | close | stop   # see workflow/5-find.md
-python3 tools/sync.py now | show | off      # see workflow/10-dashboard.md
+python3 tools/sync.py now | show | profile on | profile off | off      # see workflow/10-dashboard.md
 python3 tools/tg.py where | ask | answered | wait | inbox | send | file | away      # see workflow/11-telegram.md
 ```

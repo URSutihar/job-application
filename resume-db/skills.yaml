@@ -12,3 +12,10 @@ categories:
   business: [requirements-gathering, business-plan, market-research, pitching]
   design: [design-thinking, prototyping, user-research, figma]
   people: [leadership, project-management, event-management, teaching, public-speaking, stakeholder-management]
+
+# How skills and categories are written on the dashboard's profile page. Anything not listed is written from its id:
+# machine-learning becomes "Machine learning".
+names: {ml-ai: AI and ML, math-statistics: Maths and statistics, optimization-simulation: Optimisation and simulation, data-analytics: Data,
+  c-cpp: C/C++, sql: SQL, javascript: JavaScript, typescript: TypeScript, html-css: HTML and CSS, matlab: MATLAB, nlp: NLP, llm-agents: LLM agents, rag: RAG,
+  numpy: NumPy, pandas: pandas, scikit-learn: scikit-learn, pytorch: PyTorch, tensorflow: TensorFlow, nodejs: Node.js, fastapi: FastAPI, postgresql: PostgreSQL,
+  rest-api: REST API, ci-cd: CI/CD, power-bi: Power BI, monte-carlo: Monte Carlo, agent-based-modeling: Agent-based modelling}

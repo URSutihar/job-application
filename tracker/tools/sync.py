@@ -3,12 +3,14 @@
 
   python3 tools/sync.py connect https://your-dashboard.example    asks for the sync key from the site's Settings page
   python3 tools/sync.py now                                       send now
-  python3 tools/sync.py show                                      print exactly what would be sent
+  python3 tools/sync.py show [profile]                            print exactly what would be sent (profile: as if the profile page were on)
+  python3 tools/sync.py profile on|off                            also send the profile page, or remove it from the site. Off until the owner asks
   python3 tools/sync.py off                                       stop sending (what is on the site stays until you delete it there)
 
 Once connected, track.py and find.py send by themselves after every change. Each send is the full current picture, so a missed one doesn't matter.
 
 Sent:       company and its website (for the logo), role, location, link, stage, dates, deadline, next step; openings found; search progress.
+Profile page, only if turned on: see portfolio.py.
 Never sent: passwords, resumes, form answers, notes, salary, contacts.
 """
 import getpass, hashlib, json, pathlib, re, sys, urllib.error, urllib.request
@@ -49,7 +51,7 @@ def domain(db, company, url):
     return host if re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', host) and len(host) <= 100 else None
 
 
-def payload():
+def payload(with_profile=False):
     import find
     db = find.load()
     firms = {c['id']: c for c in db['companies']}
@@ -75,7 +77,16 @@ def payload():
                      fit=o.get('fit'), status=o['status'], deadline=day(o.get('deadline')), found_date=day(o.get('found')),
                      domain=domain(db, firms.get(o['company'], {}), o.get('url'))) for o in db['openings']]
     searches = [dict(id=s['id'], status=s['status'], wanted=s['count'], found=len(find.counted(db, s))) for s in db['searches']]
-    return dict(applications=apps, openings=openings, searches=searches)
+    out = dict(applications=apps, openings=openings, searches=searches)
+    if with_profile is None:    # turned off: the site removes it
+        out['profile'] = None
+    elif with_profile:
+        import portfolio
+        try:
+            out['profile'] = portfolio.build()
+        except (Exception, SystemExit) as e:  # noqa: BLE001  progress still goes; the site keeps the last profile
+            print(f'dashboard: profile page not updated ({e})')
+    return out
 
 
 def send(conn, body, timeout):
@@ -112,7 +123,7 @@ def auto():
         conn = connections.read('dashboard')
         if not conn.get('key'):
             return
-        body = json.dumps(payload(), ensure_ascii=False).encode()
+        body = json.dumps(payload(conn.get('profile')), ensure_ascii=False).encode()
         if STATE.exists() and json.loads(STATE.read_text()).get('sent') == digest(conn, body):
             return
         bad = send(conn, body, 8)
@@ -142,10 +153,21 @@ if __name__ == '__main__':
         connect(sys.argv[2])
     elif cmd == 'now':
         c = connections.read('dashboard') or sys.exit('not connected: run connect first')
-        bad = send(c, json.dumps(payload(), ensure_ascii=False).encode(), 30)
+        bad = send(c, json.dumps(payload(c.get('profile')), ensure_ascii=False).encode(), 30)
         sys.exit(f'not updated: {bad}' if bad else print('dashboard: updated'))
+    elif cmd == 'profile' and sys.argv[2:] in (['on'], ['off']):
+        c = connections.read('dashboard') or sys.exit('not connected: run connect first')
+        on = sys.argv[2] == 'on'
+        data = payload(on or None)
+        if on and 'profile' not in data:
+            sys.exit(1)
+        bad = send(c, json.dumps(data, ensure_ascii=False).encode(), 30)
+        if bad:
+            sys.exit(f'not updated: {bad}')
+        connections.write('dashboard', {**c, 'profile': on})
+        print('the profile page is on the dashboard' if on else 'the profile page is off and removed from the dashboard')
     elif cmd == 'show':
-        print(json.dumps(payload(), indent=1, ensure_ascii=False))
+        print(json.dumps(payload(sys.argv[2:] == ['profile'] or connections.read('dashboard').get('profile') or False), indent=1, ensure_ascii=False))
     elif cmd == 'off':
         connections.write('dashboard', None)
         print('disconnected')

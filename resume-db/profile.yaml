@@ -10,5 +10,13 @@ links:                  # full URLs
   github: null
   website: null
 languages: []           # - {name: English, level: native}
+page:                   # the dashboard's profile page, off until the owner asks (workflow/10-dashboard.md)
+  headline: null        # null = degree and school
+  focus: []             # a few words each, such as Data engineering
+  featured: []          # entry ids to show first, in order
+  photo: null           # a picture in images/, such as images/me.jpg
+  show_contact: false   # phone, email
+  show_grades: false    # GPA, school scores, course grades
+  show_earlier_schools: false    # also schools left off resumes
 never_print: []         # words that must never appear in a resume (confidential client or partner names). The tools refuse to print them.
 evidence: []            # - {source: linkedin, what: Contact details}

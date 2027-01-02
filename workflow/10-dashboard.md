@@ -19,3 +19,22 @@ Nothing to do. `track.py` (add, log, check) and `find.py` send by themselves whe
 - **Never sent:** passwords, resumes, form answers, notes, salary, contacts. Names of saved contacts and email addresses are taken out of the next step, but don't write private things there.
 - **Logos** come from the company's `website` in `companies.yaml`. Fill it in for each new company (`find.py visited --website`, or edit the file).
 - Change things here, not on the site. To delete what is on the site, the owner uses Settings, Delete account.
+
+## Profile page (optional)
+
+A portfolio page built from `resume-db`, seen only by the owner after signing in. Off until the owner asks for it, because it puts their history on the site's database, which whoever runs the site can also read.
+
+To set it up:
+
+1. Once the owner has approved some bullets, offer the page. Ask whether to include contact details, grades, earlier schools and a photo; all are off by default.
+2. Fill in `page` in `resume-db/profile.yaml`: focus areas and about six featured items. For those, propose a short `card` title and line.
+3. Crop the photo square, save it in `resume-db/images/`, and check its size.
+4. Look at the output of `sync.py show profile`, tell the owner what it holds, and turn it on after a yes.
+
+- `sync.py show profile` prints what it would hold. `sync.py profile on` turns it on; `sync.py profile off` removes it from the site.
+- **Sent:** name, location, links, languages, education and course names, and every item that isn't hidden, with its approved bullets, dates, skills and link.
+- **Only if the owner chooses** (under `page` in `profile.yaml`): phone and email, grades, schools left off resumes, a photo.
+- **Never sent:** ID numbers, drafts, held or removed bullets, hidden items, evidence, decisions, other people's records. If a `never_print` word would appear, the profile isn't sent.
+- The page is read-only. Changes are made here by the agent, never on the site.
+- After changing `resume-db`, run `sync.py now`.
+- Settings are under `page` in `resume-db/profile.yaml`; the other fields are in [resume-db/README.md](../resume-db/README.md#profile-page-fields). Short card wording needs the owner's approval, like a bullet.

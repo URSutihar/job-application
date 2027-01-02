@@ -8,7 +8,7 @@ A folder your AI coding agent (Codex, Claude Code or similar) uses to:
 4. **Apply** through job portals in your browser window: it fills in the forms from your saved answers and submits only after you say yes.
 5. **Track** every application, from finding the role to the final answer.
 
-Optional: see your progress on a dashboard website (needs an invite), and answer its questions from your phone through your own Telegram bot.
+Optional: see your progress, and a private portfolio page built from your records, on a dashboard website (needs an invite), and answer its questions from your phone through your own Telegram bot.
 
 Everything is plain text (YAML) plus a few small Python tools. You talk to the agent; it edits the files.
 

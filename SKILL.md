@@ -1,6 +1,6 @@
 ---
 name: job-application
-description: Runs the owner's job search from one folder - collects everything they have done into a fact database, finds openings on company websites, makes tailored resumes and cover letters, fills in and submits applications on job portals through the browser window, tracks each application and reply, and can show progress on a dashboard website and ask questions on Telegram. Use when the user wants job openings found, wants to apply for a job or programme, asks if a role fits them, needs a resume or cover letter for a job description, wants to add or correct something in their experience, asks about their applications, says a company replied, or wants to set up this tool, its dashboard or its Telegram bot.
+description: Runs the owner's job search from one folder - collects everything they have done into a fact database, finds openings on company websites, makes tailored resumes and cover letters, fills in and submits applications on job portals through the browser window, tracks each application and reply, and can show progress and a portfolio page on a dashboard website and ask questions on Telegram. Use when the user wants job openings found, wants to apply for a job or programme, asks if a role fits them, needs a resume or cover letter for a job description, wants to add or correct something in their experience, asks about their applications, says a company replied, or wants to set up this tool, its dashboard or its Telegram bot.
 ---
 
 # Job application
