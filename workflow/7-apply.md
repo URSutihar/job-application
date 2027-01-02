@@ -47,6 +47,7 @@ Your first reply when the owner says to apply. Nothing is prepared or filled in 
 **They named the jobs** ("apply to this one"): skip the question and ask only for the logins those jobs are missing (`--jobs`). If none is missing, go straight on.
 
 ### 2. Prepare
+- Check the [limit per office](5-find.md#1-ask-in-one-go) against what was already sent to that company. Over it: leave the job and tell the owner.
 - Open the job and check that it is still open. Use the referral link if there is one, so the referral stays attached.
 - **First time:** copy `tracker/templates/portals.yaml` to `tracker/portals.yaml`. Fill `application-answers.md` from `resume-db`, and ask the owner to confirm it.
 - Read both answer files and the tips for that portal system. If the company has no `portal-form.md` yet, copy `tracker/templates/portal-form.md`.
